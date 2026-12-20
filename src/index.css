@@ -1,0 +1,892 @@
+@import 'tailwindcss';
+
+/*
+  DESIGN TOKENS
+  -------------
+  The look comes from a Sri Lankan wedding invitation: ivory card, gold foil,
+  maroon ink, arches and soft flourishes. Change the colours here and the
+  whole site follows.
+*/
+@theme {
+  --color-ink: #2b1f1a;
+  --color-ink-soft: #6c5d54;
+  --color-wine: #7a1c2e;
+  --color-wine-deep: #57111f;
+  --color-wine-tint: #f8e9e7;
+  --color-gold: #c9a24a;
+  --color-gold-deep: #8f6b17;
+  --color-gold-light: #ecd9a3;
+  --color-gold-tint: #faf1dc;
+  --color-leaf: #2e6a4e;
+  --color-leaf-tint: #e4f1e8;
+  --color-kumkum: #b4301f;
+  --color-kumkum-tint: #f8e3de;
+  --color-paper: #fffdf8;
+  --color-ivory: #fbf6ec;
+  --color-champagne: #f4e8cf;
+  --color-line: #eadfc6;
+
+  --font-sans: 'Jost Variable', 'Noto Sans Sinhala Variable', 'Noto Sans Tamil Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Cormorant Garamond Variable', 'Abhaya Libre', 'Noto Serif Tamil Variable', Georgia, 'Times New Roman', serif;
+  --font-script: 'Great Vibes', 'Abhaya Libre', 'Noto Serif Tamil Variable', cursive;
+
+  --breakpoint-xs: 26rem;
+}
+
+:root {
+  --foil: linear-gradient(100deg, #8a6515 0%, #c9a24a 28%, #f3e2ab 50%, #c9a24a 72%, #8a6515 100%);
+  /* a deeper run of the same gold, for lettering on ivory so it stays easy to read */
+  --foil-text: linear-gradient(100deg, #7a5510 0%, #a87b22 30%, #c99b3a 50%, #a87b22 70%, #7a5510 100%);
+  --shadow-soft: 0 22px 44px -28px rgba(110, 76, 14, 0.45);
+  --shadow-lift: 0 30px 60px -30px rgba(110, 76, 14, 0.55);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    background:
+      radial-gradient(58rem 38rem at 100% -6rem, rgba(236, 217, 163, 0.42), transparent 62%),
+      radial-gradient(46rem 34rem at -8rem 34rem, rgba(236, 217, 163, 0.26), transparent 60%),
+      var(--color-ivory);
+    background-attachment: scroll;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* A very long Sinhala or Tamil word breaks onto the next line instead of pushing the page sideways */
+    overflow-wrap: break-word;
+  }
+  /* Sinhala and Tamil letters carry marks above and below the line, so they need more room */
+  html:lang(si) body,
+  html:lang(ta) body {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button,
+  [role='button'],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold-deep);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-gold-light);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+@layer components {
+  /* Headings. --tw-leading is what Tailwind's text-size classes read, so the line height set here survives them */
+  .display {
+    --tw-leading: 1.08;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: var(--tw-leading);
+    letter-spacing: -0.005em;
+  }
+  html:lang(si) .display {
+    --tw-leading: 1.36;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+  html:lang(ta) .display {
+    --tw-leading: 1.42;
+    letter-spacing: 0;
+  }
+
+  /* Gold foil lettering */
+  .foil {
+    background: var(--foil-text);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .foil-live {
+    animation: foil-slide 7s linear infinite;
+  }
+
+  .script {
+    font-family: var(--font-script);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.875rem;
+    padding: 0.55rem 1.5rem;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    font-weight: 600;
+    font-size: 0.9688rem;
+    line-height: 1.25;
+    text-align: center;
+    overflow: hidden;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #8d2238, #641524);
+    color: var(--color-paper);
+    box-shadow: 0 12px 24px -14px rgba(122, 28, 46, 0.8);
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 16px 28px -14px rgba(122, 28, 46, 0.9);
+  }
+  .btn-gold {
+    background: linear-gradient(120deg, #d9b65e, #f0dc9f 48%, #cba448);
+    color: #3a2a08;
+    box-shadow: 0 12px 24px -14px rgba(143, 107, 23, 0.9);
+  }
+  /* A band of light crosses the main buttons when the pointer arrives */
+  .btn-primary::after,
+  .btn-gold::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+  .btn-primary:hover::after,
+  .btn-gold:hover::after {
+    transform: translateX(120%);
+    transition: transform 0.7s ease;
+  }
+  .btn-outline {
+    background: var(--color-paper);
+    border-color: var(--color-gold);
+    color: var(--color-gold-deep);
+  }
+  .btn-outline:hover:not(:disabled) {
+    background: var(--color-gold-tint);
+  }
+  .btn-quiet {
+    color: var(--color-wine);
+    padding-inline: 0.85rem;
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--color-gold-tint);
+    transform: none;
+  }
+  .btn-danger {
+    color: var(--color-kumkum);
+    border-color: var(--color-kumkum);
+    background: var(--color-paper);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-kumkum-tint);
+  }
+  .btn-sm {
+    min-height: 2.375rem;
+    padding: 0.3rem 1rem;
+    font-size: 0.875rem;
+  }
+
+  .input {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.4;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .input:hover {
+    border-color: var(--color-gold);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-gold-deep);
+    box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.28);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-kumkum);
+  }
+  select.input {
+    appearance: none;
+    padding-right: 2.4rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238f6b17' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+  }
+  textarea.input {
+    min-height: 7rem;
+    resize: vertical;
+  }
+
+  /* The basic surface: an ivory card with a fine gold edge */
+  .card {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: 22px;
+    box-shadow: var(--shadow-soft);
+  }
+  /* Featured ads carry a gold band along the top edge */
+  .card-featured {
+    border-color: var(--color-gold);
+    box-shadow:
+      inset 0 4px 0 var(--color-gold),
+      var(--shadow-soft);
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.1rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .link {
+    color: var(--color-wine);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-gold);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    color: var(--color-wine-deep);
+    text-decoration-thickness: 2.5px;
+  }
+
+  /* Checkbox and radio rows used in filters and forms */
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.25rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .check:hover {
+    background: var(--color-gold-tint);
+  }
+  .check input {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    accent-color: var(--color-wine);
+    cursor: pointer;
+  }
+
+  /* Arch: the window shape used for portraits and scenes */
+  .arch {
+    border-radius: 999px 999px 26px 26px;
+    overflow: hidden;
+  }
+  .arch-ring {
+    position: relative;
+    padding: 0.55rem;
+    border-radius: 999px 999px 32px 32px;
+    background: linear-gradient(160deg, #f3e2ab, #c9a24a 45%, #f6ecc9 70%, #b98f33);
+    box-shadow: var(--shadow-lift);
+  }
+  .arch-ring > .arch {
+    background: var(--color-paper);
+  }
+
+  /* Two-handle range slider (two native sliders stacked on one track) */
+  .dual-range {
+    position: relative;
+    height: 2.25rem;
+  }
+  .dual-range .track,
+  .dual-range .fill {
+    position: absolute;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 2px;
+  }
+  .dual-range .track {
+    left: 0;
+    right: 0;
+    background: var(--color-line);
+  }
+  .dual-range .fill {
+    background: var(--color-gold);
+  }
+  .dual-range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: none;
+    appearance: none;
+    -webkit-appearance: none;
+    pointer-events: none;
+  }
+  .dual-range input::-webkit-slider-runnable-track {
+    background: none;
+  }
+  .dual-range input::-moz-range-track {
+    background: none;
+  }
+  .dual-range input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: auto;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 2px solid var(--color-wine);
+    background: var(--color-paper);
+    box-shadow: 0 4px 10px -4px rgba(122, 28, 46, 0.6);
+    cursor: grab;
+  }
+  .dual-range input::-moz-range-thumb {
+    pointer-events: auto;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    border: 2px solid var(--color-wine);
+    background: var(--color-paper);
+    cursor: grab;
+  }
+  .dual-range input:focus-visible {
+    outline: none;
+  }
+  .dual-range input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--color-gold-deep);
+    outline-offset: 2px;
+  }
+  .dual-range input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--color-gold-deep);
+    outline-offset: 2px;
+  }
+}
+
+/* The big line on the home page. Sinhala and Tamil words run longer, so they are set a little smaller. */
+.hero-title {
+  font-size: clamp(2.6rem, 1.5rem + 3.9vw, 4.5rem);
+}
+html:lang(si) .hero-title {
+  font-size: clamp(2.2rem, 1.3rem + 3.2vw, 3.9rem);
+}
+html:lang(ta) .hero-title {
+  font-size: clamp(1.8rem, 1.15rem + 2.3vw, 2.9rem);
+}
+
+/* Cormorant has small letters for its size: Latin headings step up a notch */
+html:lang(en) {
+  --text-2xl: 1.65rem;
+  --text-3xl: 2.1rem;
+  --text-4xl: 2.6rem;
+  --text-5xl: 3.3rem;
+  --text-6xl: 4rem;
+}
+
+/* Tamil letters are wide: bring the whole scale down one notch so pages keep the same rhythm */
+html:lang(ta) {
+  font-size: 93.75%;
+  --text-xl: 1.15rem;
+  --text-2xl: 1.3rem;
+  --text-3xl: 1.55rem;
+  --text-4xl: 1.9rem;
+  --text-5xl: 2.35rem;
+  --text-6xl: 2.9rem;
+}
+
+/* Choice buttons that sit three in a row: Tamil labels need a slightly smaller size to stay on one line */
+html:lang(ta) .seg {
+  font-size: 0.8125rem;
+}
+
+/* ------------------------------------------------------------------
+   MOTION
+   Everything below moves. All of it is switched off for visitors who
+   have asked their device for less motion (see the end of this file).
+------------------------------------------------------------------- */
+
+/* Scroll reveal: add class "reveal"; the Reveal component adds "is-in" when it enters the screen */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.8s ease,
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+.reveal[data-from='left'] {
+  transform: translate3d(-36px, 0, 0);
+}
+.reveal[data-from='right'] {
+  transform: translate3d(36px, 0, 0);
+}
+.reveal[data-from='zoom'] {
+  transform: scale(0.92);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes foil-slide {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -220% 0;
+  }
+}
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.08, 0.94) rotate(3deg);
+    opacity: 0.92;
+  }
+  70% {
+    transform: scale(0.95, 1.06) rotate(-3deg);
+  }
+}
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--drift, 60px), 105vh, 0) rotate(var(--turn, 320deg));
+    opacity: 0;
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.45);
+  }
+  70% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes ring-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(201, 162, 74, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(201, 162, 74, 0);
+  }
+}
+@keyframes sparkle {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--sx, 0), var(--sy, -80px), 0) scale(1) rotate(160deg);
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.anim-float {
+  animation: float-y 6s ease-in-out infinite;
+}
+.anim-float-slow {
+  animation: float-y 9s ease-in-out infinite;
+}
+.anim-sway {
+  transform-origin: 50% 0;
+  animation: sway 5s ease-in-out infinite;
+}
+.anim-spin-slow {
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  animation: spin-slow 90s linear infinite;
+}
+.anim-flicker {
+  transform-origin: 50% 100%;
+  transform-box: fill-box;
+  animation: flicker 1.4s ease-in-out infinite;
+}
+.anim-pop {
+  animation: pop 0.45s ease-out;
+}
+.anim-pulse {
+  animation: ring-pulse 1.8s ease-out infinite;
+}
+.anim-sheet {
+  animation: sheet-up 0.24s ease-out both;
+}
+.anim-fade {
+  animation: fade-in 0.2s ease-out both;
+}
+/* Each page fades up as it opens */
+.page-in {
+  animation: rise-in 0.5s ease-out both;
+}
+
+/* A row that glides sideways for ever; it stops while the pointer or keyboard is on it */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--speed, 60s) linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Petals drifting down behind the first screen */
+.petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.petal {
+  position: absolute;
+  top: 0;
+  width: var(--size, 14px);
+  height: var(--size, 14px);
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #f3e2ab, #c9a24a);
+  opacity: 0;
+  animation: petal-fall var(--time, 14s) linear var(--delay, 0s) infinite;
+}
+.petal:nth-child(3n) {
+  background: linear-gradient(135deg, #f6d7d2, #d98c95);
+}
+
+/* Profile cards lift and their picture grows a touch under the pointer */
+.lift {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s;
+}
+.lift:hover,
+.lift:focus-within {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lift);
+}
+.lift .zoom {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.lift:hover .zoom {
+  transform: scale(1.05);
+}
+
+/* ------------------------------------------------------------------
+   THE PULL-OUT WEDDING CARD
+   A sleeve with the bride waiting under the arch. Pulling the
+   invitation out of the sleeve brings the groom to her side.
+   Sizes inside the card are in em, so it scales with --card-w.
+------------------------------------------------------------------- */
+.wc-stage {
+  --card-w: min(86vw, 30rem);
+  --pull: 0.9; /* how far the invitation comes out, as a share of the card */
+  perspective: 1500px;
+  display: grid;
+  justify-items: center;
+  /* room for the invitation once it is out (below the sleeve on phones) */
+  padding-bottom: calc(var(--card-w) * 0.66 * var(--pull));
+  transition: padding 0.9s ease;
+}
+/* Keeps the closed card in the middle of the space, then makes room as the invitation comes out */
+.wc-shift {
+  transform-style: preserve-3d;
+  transform: translate3d(0, calc(var(--card-w) * 0.333 * var(--pull)), 0);
+  transition: transform 1.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.wc-shift.is-open {
+  transform: none;
+}
+.wc {
+  position: relative;
+  width: var(--card-w);
+  aspect-ratio: 3 / 2;
+  font-size: calc(var(--card-w) / 30);
+  transform-style: preserve-3d;
+  transform: rotateX(calc(16deg + var(--ry, 0deg))) rotateZ(-3deg) rotateY(var(--rx, 0deg));
+  transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.wc.is-open {
+  transform: rotateX(calc(7deg + var(--ry, 0deg))) rotateZ(0deg) rotateY(var(--rx, 0deg));
+}
+.wc-shadow {
+  position: absolute;
+  inset: 8% -2% -10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(70, 44, 6, 0.34), transparent);
+  transform: translateZ(-60px);
+  filter: blur(10px);
+}
+.wc-inner,
+.wc-sleeve {
+  position: absolute;
+  inset: 0;
+  border-radius: 1em;
+  backface-visibility: hidden;
+}
+/* The invitation that slides out */
+.wc-inner {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(236, 217, 163, 0.5), transparent 60%),
+    var(--color-paper);
+  border: 1px solid var(--color-gold);
+  box-shadow:
+    inset 0 0 0 0.45em var(--color-paper),
+    inset 0 0 0 0.52em var(--color-gold-light),
+    0 1.2em 2em -1.2em rgba(70, 44, 6, 0.6);
+  transform: translate3d(0, 0, -2px);
+  transition: transform 1.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.wc.is-open .wc-inner {
+  transform: translate3d(0, calc(var(--pull) * 100%), -2px);
+}
+.wc-sleeve {
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff9ea, #f6e9cb);
+  border: 1px solid var(--color-gold);
+  box-shadow:
+    inset 0 0 0 0.45em #fffaf0,
+    inset 0 0 0 0.52em var(--color-gold-light),
+    0 1.4em 2.4em -1.4em rgba(70, 44, 6, 0.7);
+  transform: translateZ(4px);
+}
+/* The groom travels the other way as the invitation comes out */
+.wc-groom {
+  transform: translate3d(310%, 0, 0);
+  transition: transform 1.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.wc.is-open .wc-groom {
+  transform: none;
+}
+.wc-bride {
+  transition: transform 1.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.wc-hearts {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.5s 1.3s,
+    transform 0.7s 1.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.wc.is-open .wc-hearts {
+  opacity: 1;
+  transform: none;
+}
+.wc-spark {
+  position: absolute;
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--foil);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+}
+.wc.is-open .wc-spark {
+  animation: sparkle 1.6s ease-out 1.25s both;
+}
+/* The pull tab on the edge of the invitation */
+.wc-tab {
+  position: absolute;
+  left: 50%;
+  bottom: -1.7em;
+  transform: translateX(-50%);
+  transition: bottom 0.3s;
+}
+
+@media (min-width: 64rem) {
+  .wc-stage {
+    --card-w: min(34vw, 30rem);
+    --pull: 0.94;
+    padding-bottom: 0;
+    padding-right: calc(var(--card-w) * var(--pull));
+  }
+  .wc-shift {
+    transform: translate3d(calc(var(--card-w) * var(--pull) / 2), 0, 0);
+  }
+  .wc.is-open .wc-inner {
+    transform: translate3d(calc(var(--pull) * 100%), 0, -2px);
+  }
+  .wc-tab {
+    left: auto;
+    right: -1.7em;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .petals {
+    display: none;
+  }
+  .marquee {
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Printing an ad: only the ad itself */
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .card {
+    box-shadow: none;
+    border-color: #999;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
