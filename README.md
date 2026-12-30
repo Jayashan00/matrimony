@@ -55,17 +55,39 @@ staff, the admin (matchmaker) and the super admin (developers). Tap one to sign 
 | Super admin page (English only) | `src/pages/super/Super.tsx` |
 | Pay-by-slip screen | `src/components/PaySheet.tsx` |
 | Pull-out wedding card | `src/components/WeddingCard.tsx` |
-| 3D icons | `public/i3d/` (Microsoft Fluent Emoji, MIT; licence in that folder) |
-| Line ornaments and the logo mark | `src/components/art.tsx` |
+| Icons (which line icon each name draws) | `src/components/LineIcon.tsx` (Lucide icons, ISC licence) |
+| Logo mark, rings, heart | `src/components/art.tsx` |
+| Decorative photographs and blur stand-ins | `src/photos.ts` (credits: `docs/PHOTOS.md`) |
+| Colours, typefaces, buttons, cards | `src/index.css` (the `@theme` block at the top) |
+
+## The look
+
+Modelled on the large matrimony sites: a white page, strong dark headings, a warm red for the
+main action and a teal for the second, and photographs across the home page (a three-photo first
+screen with the search bar on it, a photo wall behind the join card, photo cards for ads).
+Typefaces: Mukta for English, Noto Sans Sinhala and Noto Sans Tamil for those languages, all
+bundled with the site. The pull-out wedding card keeps its ivory and gold.
 
 ## Pictures
 
-- **Icons** are image files in `public/i3d`. Replace a file with another of the same name to change one.
-- **Profile pictures**: a member's own photo when they may be seen; a blurred generic stand-in
-  when locked (the real file is not put on the page); the first letter of the name when there is none.
-  Sample ads use a 3D face as their "photo".
-- **Home page arches** and **married couples** take photos uploaded in the admin panel.
-  Use only photos you have the right to use, and couples who have agreed.
+- **Decorative photographs** are free stock photographs of Sri Lankan weddings from Pexels. They
+  are listed in `src/photos.ts`, credited in `docs/PHOTOS.md`, and loaded from Pexels' own image
+  address. If one cannot load, its place keeps a soft grey tone. To ship your own copies, put
+  them in `public/photos` and change the lines in `src/photos.ts`.
+  The people in them are not members: they are decoration only.
+- **Profile pictures**: a member's own photo when the viewer may see it. When it is locked the
+  card shows a blur with a lock; the blur is a stock portrait fetched at 24 x 30 pixels, never
+  the member's own file, which is not sent to the browser until the viewer is approved.
+  Sample ads have no photographs, so they show the same blur with a "Sample" label.
+- **Married couples** show the photo the office uploads for that couple. Until then the wedding
+  card cover shows a wedding detail (hands, flowers) in which nobody can be recognised.
+
+## Long text
+
+Anything a person types (an address such as `3/22,dunukewatta,dumkalawatta,matale`, an email,
+a long name) may be one long run with no spaces. `overflow-wrap: anywhere` on the page, columns
+that are allowed to shrink (`minmax(0,1fr)`), and tables inside sideways-scrolling boxes keep it
+inside its card at every width.
 
 ## What is real and what is a stand-in
 

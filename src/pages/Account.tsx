@@ -440,7 +440,7 @@ export default function Account() {
               <Link to="/messages" className="btn btn-primary" data-requests={requestCount}>
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 {t('nav.messages')}
-                {requestCount > 0 && <span className="rounded-full bg-paper px-2 text-sm font-bold text-wine tabular-nums">{requestCount}</span>}
+                {requestCount > 0 && <span className="rounded-full bg-paper px-2 text-sm font-semibold text-wine tabular-nums">{requestCount}</span>}
               </Link>
               <Link to="/post" className="btn btn-gold">
                 {t('nav.post')}

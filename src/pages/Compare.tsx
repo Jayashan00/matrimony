@@ -60,14 +60,14 @@ export default function Compare() {
                 <tr>
                   <td className="sticky left-0 z-10 w-36 border-b border-line bg-paper p-3 align-bottom text-sm text-ink-soft sm:w-44">{t('compare.diffNote')}</td>
                   {list.map((p) => (
-                    <th key={p.id} scope="col" className="border-b border-l border-line border-l-line p-4 align-top font-normal">
+                    <th key={p.id} scope="col" className="max-w-64 min-w-44 border-b border-l border-line border-l-line p-4 align-top font-normal [overflow-wrap:anywhere]">
                       <div className="flex items-start justify-between gap-2">
                         <Avatar p={p} />
                         <button type="button" onClick={() => toggleCompare(p.id)} aria-label={`${t('compare.remove')}: ${p.id}`} className="rounded-lg p-1.5 text-ink-soft hover:bg-gold-tint hover:text-ink">
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <p className="display mt-3 text-xl">{adTitle(p, opt)}</p>
+                      <p className="mt-3 text-lg font-medium">{adTitle(p, opt)}</p>
                       <p className="text-sm text-ink-soft tabular-nums">
                         {t('ad.no')} {p.id}
                       </p>
@@ -88,7 +88,7 @@ export default function Compare() {
                         {label}
                       </th>
                       {values.map((value, i) => (
-                        <td key={list[i].id} className="border-b border-l border-line p-3 px-4">
+                        <td key={list[i].id} className="max-w-64 border-b border-l border-line p-3 px-4 [overflow-wrap:anywhere]">
                           {value}
                         </td>
                       ))}

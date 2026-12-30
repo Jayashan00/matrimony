@@ -7,7 +7,7 @@ import { ApiError, api } from '../api'
 import { toast, useCurrentUser, useStore } from '../store/useStore'
 import { site } from '../site.config'
 import { ageOf, isEmail, isPhone, range } from '../lib/utils'
-import { I3d } from '../components/I3d'
+import { LineIcon } from '../components/LineIcon'
 import { Field, Segmented } from '../components/ui'
 
 /** Where each kind of person lands after signing in */
@@ -29,10 +29,11 @@ export default function SignIn() {
   const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : ''
 
   const [mode, setMode] = useState<'signin' | 'register'>(sp.get('mode') === 'register' ? 'register' : 'signin')
-  const [name, setName] = useState('')
-  const [gender, setGender] = useState<Gender | ''>('')
+  // the card on the home page hands over what the visitor already typed
+  const [name, setName] = useState(sp.get('name')?.slice(0, 60) ?? '')
+  const [gender, setGender] = useState<Gender | ''>(sp.get('g') === 'female' || sp.get('g') === 'male' ? (sp.get('g') as Gender) : '')
   const [dob, setDob] = useState({ d: '', m: '', y: '' })
-  const [contact, setContact] = useState('')
+  const [contact, setContact] = useState(sp.get('phone')?.slice(0, 16) ?? '')
   const [password, setPassword] = useState('')
   const [agree, setAgree] = useState(false)
   const [show, setShow] = useState(false)
@@ -80,7 +81,7 @@ export default function SignIn() {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 px-4 py-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+    <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 px-4 py-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
       <div className="card min-w-0 p-5 sm:p-8">
         <h1 className="display foil text-4xl">{mode === 'signin' ? t('auth.signInTitle') : t('join.title')}</h1>
         {mode === 'register' && <p className="mt-1 text-ink-soft">{t('join.lead')}</p>}
@@ -104,19 +105,21 @@ export default function SignIn() {
                 <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t('join.who')}>
                   {(
                     [
-                      ['female', 'bride', t('join.bride')],
-                      ['male', 'groom', t('join.groom')],
+                      ['female', t('join.bride')],
+                      ['male', t('join.groom')],
                     ] as const
-                  ).map(([value, icon, label]) => (
+                  ).map(([value, label]) => (
                     <button
                       key={value}
                       type="button"
                       role="radio"
                       aria-checked={gender === value}
                       onClick={() => setGender(value)}
-                      className={`flex flex-col items-center gap-1 rounded-2xl border-2 p-3 font-semibold transition-colors ${gender === value ? 'border-wine bg-wine-tint text-wine' : 'border-line hover:border-gold'}`}
+                      className={`flex min-h-12 items-center justify-center gap-2.5 rounded-xl border px-3 py-2.5 font-medium transition-colors ${gender === value ? 'border-wine bg-wine-tint text-wine' : 'border-[#d9d6cc] bg-paper hover:border-gold'}`}
                     >
-                      <I3d name={icon} className="h-14 w-14" />
+                      <span className={`flex h-4 w-4 flex-none items-center justify-center rounded-full border ${gender === value ? 'border-wine' : 'border-[#b9b5a8]'}`} aria-hidden="true">
+                        {gender === value && <span className="h-2 w-2 rounded-full bg-wine" />}
+                      </span>
                       {label}
                     </button>
                   ))}
@@ -208,7 +211,7 @@ export default function SignIn() {
               ] as const
             ).map(([icon, text]) => (
               <li key={icon} className="flex items-center gap-3">
-                <I3d name={icon} className="h-9 w-9 flex-none" />
+                <LineIcon name={icon} className="h-9 w-9 flex-none" />
                 <span>{text}</span>
               </li>
             ))}

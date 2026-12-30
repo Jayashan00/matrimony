@@ -36,17 +36,21 @@ export const site = {
 
   /**
    * PHOTOS
-   * The matchmaker uploads the two home page photos in Admin > Settings; nothing needs to be typed here.
-   * These two lines only set what a fresh install starts with: leave them empty (''), or write
-   * '/photos/hero.jpg' for a file in public/photos, or a full https link.
-   * Tall photos (about 4:5) work best. Use only photos you have the right to use.
+   * The decorative photographs are listed in src/photos.ts (free stock photographs of
+   * Sri Lankan weddings from Pexels; credits in docs/PHOTOS.md).
+   *
+   * These two lines are only for replacing two of them with your own files:
+   *   hero   one wide photo across the first screen, instead of the three panels
+   *   about  the photo beside "our promise"
+   * Put the file in public/photos and write, for example, '/photos/hero.jpg'.
+   * The matchmaker can also upload both in Admin > Settings; an upload wins over these lines.
    */
   photos: {
-    /** The arch at the top of the home page */
     hero: '',
-    /** The arch beside "Made for Sri Lankan families" */
     about: '',
   },
+
+
 
   /** How many ads per page on the search page */
   pageSize: 12,

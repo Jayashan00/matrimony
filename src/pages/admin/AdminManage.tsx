@@ -14,7 +14,7 @@ import { keysOf } from '../../data/options'
 import { can } from '../../lib/policy'
 import { COLUMNS, downloadRegister, guessMapping, readTable, rowsToAds, type Cell, type FieldKey, type ImportRow, type RowAction } from '../../lib/excel'
 import { cn, formatDate, resizeImage, uid } from '../../lib/utils'
-import { I3d } from '../../components/I3d'
+import { LineIcon } from '../../components/LineIcon'
 import { Field, Modal } from '../../components/ui'
 import { StoryFace } from '../../components/WeddingCard'
 import { AdminShell, Empty } from './shell'
@@ -195,7 +195,7 @@ export function AdminBranches() {
       <ul className="grid gap-3 sm:grid-cols-2">
         {branches.map((b) => (
           <li key={b.id} className={cn('card flex min-w-0 items-center gap-3 p-4 sm:gap-4', !b.active && 'opacity-60')} data-branch={b.code}>
-            <I3d name="office" className="h-12 w-12 flex-none" />
+            <LineIcon name="office" className="h-12 w-12 flex-none" />
             <div className="min-w-0 flex-1">
               <p className="display truncate text-xl">
                 {b.name} <span className="tag bg-ivory text-ink-soft">{b.code}</span>
@@ -306,7 +306,7 @@ export function StaffManager({ roles }: { roles: StaffForm['role'][] }) {
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {staff.map((u) => (
           <li key={u.id} className="card flex min-w-0 items-center gap-3 p-4 sm:gap-4" data-staff={u.contact}>
-            <I3d name="id-card" className="h-12 w-12 flex-none" />
+            <LineIcon name="id-card" className="h-12 w-12 flex-none" />
             <div className="min-w-0 flex-1">
               <p className="display truncate text-xl">{u.name}</p>
               <p className="truncate text-sm text-ink-soft">
@@ -454,7 +454,7 @@ export function AdminSettings() {
           <h3 className="mt-5 font-semibold">{t('admin.set.bank')}</h3>
           <div className="mt-2 grid gap-3">
             {s.bankAccounts.map((b, i) => (
-              <div key={b.id} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+              <div key={b.id} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <input className="input" aria-label={t('admin.set.bankName')} placeholder={t('admin.set.bankName')} value={b.bank} onChange={(e) => bank(i, { bank: e.target.value })} />
                 <input className="input" aria-label={t('admin.set.bankBranch')} placeholder={t('admin.set.bankBranch')} value={b.branch} onChange={(e) => bank(i, { branch: e.target.value })} />
                 <input className="input" aria-label={t('admin.set.bankHolder')} placeholder={t('admin.set.bankHolder')} value={b.name} onChange={(e) => bank(i, { name: e.target.value })} />
@@ -485,7 +485,7 @@ export function AdminSettings() {
         </section>
 
         <div className="sticky bottom-20 z-10 flex justify-end lg:bottom-4">
-          <button type="submit" className="btn btn-primary px-10 shadow-[var(--shadow-lift)]">
+          <button type="submit" className="btn btn-primary px-10">
             {t('admin.save')}
           </button>
         </div>
@@ -561,14 +561,14 @@ export function AdminExcel() {
     <AdminShell title={t('admin.nav.excel')} lead={t('admin.excel.lead')} permission="excel.use">
       {result && (
         <p className="card mb-4 flex items-center gap-3 border-leaf bg-leaf-tint p-4 font-medium" data-import-result>
-          <I3d name="check" className="h-9 w-9 flex-none" />
+          <LineIcon name="check" className="h-9 w-9 flex-none" />
           {t('admin.excel.done', { added: result.added, updated: result.updated })}
         </p>
       )}
 
       <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-start gap-4">
-          <I3d name="inbox" className="h-14 w-14 flex-none" />
+          <LineIcon name="inbox" className="h-14 w-14 flex-none" />
           <div className="min-w-0 flex-1 basis-64">
             <h2 className="display text-2xl">{t('admin.excel.importTitle')}</h2>
             <p className="mt-1 text-ink-soft">{t('admin.excel.importText')}</p>
@@ -717,7 +717,7 @@ export function AdminExcel() {
       </section>
 
       <section className="card mt-5 flex flex-wrap items-start gap-4 p-5 sm:p-6">
-        <I3d name="outbox" className="h-14 w-14 flex-none" />
+        <LineIcon name="outbox" className="h-14 w-14 flex-none" />
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="display text-2xl">{t('admin.excel.exportTitle')}</h2>
           <p className="mt-1 text-ink-soft">{t('admin.excel.exportText', { n: ads.length })}</p>
@@ -729,7 +729,7 @@ export function AdminExcel() {
       </section>
 
       <section className="card mt-5 flex flex-wrap items-start gap-4 border-dashed p-5 sm:p-6">
-        <I3d name="sync" className="h-14 w-14 flex-none" />
+        <LineIcon name="sync" className="h-14 w-14 flex-none" />
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="display text-2xl">
             {t('admin.excel.syncTitle')} <span className="tag bg-ivory align-middle text-ink-soft">{t('admin.excel.syncOff')}</span>

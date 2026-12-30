@@ -142,4 +142,4 @@ Small to medium pieces, in the order they would help most:
 | Branch names, and who works at each | To set up staff sign-ins |
 | Should visitors open full ads without joining? Is the caste field wanted? | Two switches in the settings |
 | Terms, privacy text and the declaration, reviewed by a lawyer | The current text is a general template |
-| Real photos for the home page, and couples who agree to be shown | The home page uses 3D icons until then |
+| The client's own photos for the home page, and couples who agree to be shown | The home page uses free stock photographs of Sri Lankan weddings; the wedding card shows a wedding detail (hands, flowers) until the couple's own photo is uploaded |

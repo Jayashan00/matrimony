@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { useT } from '../i18n'
 import { PageHead } from '../components/ui'
+import { photos } from '../photos'
 
 const QUESTIONS = [1, 2, 3, 4, 9, 5, 6, 7, 8] as const
 const TIPS = [1, 2, 3, 4, 5, 6] as const
@@ -17,8 +18,8 @@ export default function Help() {
 
   return (
     <>
-      <PageHead title={t('help.title')} lead={t('help.lead')} />
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 lg:grid-cols-[1.2fr_1fr]">
+      <PageHead title={t('help.title')} lead={t('help.lead')} photo={photos.banner.help} />
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <section aria-labelledby="faq">
           <h2 id="faq" className="display text-3xl">
             {t('help.faq')}

@@ -1,19 +1,20 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronDown, Search } from 'lucide-react'
+import { Minus, Plus, Quote, Search } from 'lucide-react'
 import type { Gender, Profile } from '../types'
 import { useT } from '../i18n'
 import { AGE_MAX, AGE_MIN, keysOf, type OptGroup } from '../data/options'
+import { site } from '../site.config'
+import { photos } from '../photos'
 import { useCurrentUser, usePublicProfiles, useSettings, useStore } from '../store/useStore'
-import { cn, formatDate, range } from '../lib/utils'
+import { cn, range } from '../lib/utils'
 import { AdCard } from '../components/AdCard'
-import { Flourish, Mandala } from '../components/art'
-import { I3d, type I3dName } from '../components/I3d'
-import { AutoRow, CountUp, Petals, Reveal } from '../components/motion'
+import { LineIcon, type IconName } from '../components/LineIcon'
+import { Photo } from '../components/Photo'
 import { SectionHead } from '../components/ui'
-import { StoryFace, storyNames, WeddingCard } from '../components/WeddingCard'
+import { WeddingCard } from '../components/WeddingCard'
 
-/** The search bar that sits across the bottom of the first screen */
+/** The search bar that sits on the first photograph */
 function QuickSearch() {
   const { t, opt } = useT()
   const navigate = useNavigate()
@@ -31,38 +32,36 @@ function QuickSearch() {
     if (religion) sp.set('rel', religion)
     navigate(`/search?${sp}`)
   }
-  const field = 'block min-w-0 px-4 py-2.5 transition-colors focus-within:bg-gold-tint lg:px-5'
-  const label = 'block text-[0.8125rem] font-medium text-ink-soft'
-  const select = 'mt-0.5 block w-full cursor-pointer appearance-none truncate bg-transparent pr-2 text-[1.0625rem] font-semibold text-ink focus:outline-none'
+  const label = 'block text-left text-[0.8125rem] font-medium text-white/90'
+  const select = 'mt-1 block h-11 w-full min-w-0 cursor-pointer truncate rounded-md border-0 bg-white px-3 text-base font-medium text-ink focus:outline-2 focus:outline-offset-2 focus:outline-white'
   const ages = range(AGE_MIN, AGE_MAX)
-  const narrow = select.replace('block w-full', 'block w-[2.3rem] flex-none').replace('pr-2', 'pr-0')
 
   return (
-    <form onSubmit={submit} className="card relative z-10 grid grid-cols-2 items-stretch overflow-hidden !rounded-[1.75rem] lg:grid-cols-[repeat(4,1fr)_auto]">
-      <label className={cn(field, 'border-r border-b border-line lg:border-b-0')}>
+    <form onSubmit={submit} className="mx-auto grid max-w-5xl grid-cols-2 items-end gap-3 rounded-xl bg-[rgba(20,24,33,0.72)] p-3.5 backdrop-blur-sm sm:p-5 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
+      <label className="min-w-0">
         <span className={label}>{t('quick.lookingFor')}</span>
         <select className={select} value={gender} onChange={(e) => setGender(e.target.value as Gender)}>
           <option value="female">{t('quick.bride')}</option>
           <option value="male">{t('quick.groom')}</option>
         </select>
       </label>
-      <div className={cn(field, 'border-b border-line lg:border-r lg:border-b-0')}>
+      <div className="min-w-0">
         <span className={label}>{t('field.age')}</span>
-        <span className="flex items-center gap-1.5">
-          <select className={narrow} aria-label={t('quick.ageFrom')} value={from} onChange={(e) => setFrom(e.target.value)}>
+        <span className="flex items-center gap-2">
+          <select className={cn(select, '!px-2')} aria-label={t('quick.ageFrom')} value={from} onChange={(e) => setFrom(e.target.value)}>
             {ages.map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
-          <span className="text-ink-soft">{t('quick.to')}</span>
-          <select className={narrow} aria-label={t('quick.ageTo')} value={to} onChange={(e) => setTo(e.target.value)}>
+          <span className="mt-1 flex-none text-sm text-white/90">{t('quick.to')}</span>
+          <select className={cn(select, '!px-2')} aria-label={t('quick.ageTo')} value={to} onChange={(e) => setTo(e.target.value)}>
             {ages.map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
         </span>
       </div>
-      <label className={cn(field, 'border-r border-line')}>
+      <label className="min-w-0">
         <span className={label}>{t('field.motherTongue')}</span>
         <select className={select} value={tongue} onChange={(e) => setTongue(e.target.value)}>
           <option value="">{t('common.any')}</option>
@@ -73,7 +72,7 @@ function QuickSearch() {
           ))}
         </select>
       </label>
-      <label className={cn(field, 'border-line lg:border-r')}>
+      <label className="min-w-0">
         <span className={label}>{t('field.religion')}</span>
         <select className={select} value={religion} onChange={(e) => setReligion(e.target.value)}>
           <option value="">{t('common.any')}</option>
@@ -84,7 +83,7 @@ function QuickSearch() {
           ))}
         </select>
       </label>
-      <button type="submit" className="btn btn-gold col-span-2 m-2 !min-h-14 px-7 text-base lg:col-span-1">
+      <button type="submit" className="btn btn-gold col-span-2 !min-h-11 px-7 text-base lg:col-span-1">
         <Search className="h-5 w-5" aria-hidden="true" />
         {t('quick.submit')}
       </button>
@@ -92,332 +91,308 @@ function QuickSearch() {
   )
 }
 
-/** A small card that floats beside the arch and steps through the married couples */
-function CoupleChip() {
-  const { t, lang } = useT()
-  const stories = useStore((st) => st.stories)
-  const [i, setI] = useState(0)
-  const count = stories.length
-  useEffect(() => {
-    if (count < 2) return
-    const timer = window.setInterval(() => setI((n) => (n + 1) % count), 4200)
-    return () => window.clearInterval(timer)
-  }, [count])
-  if (!count) return null
-  const s = stories[i % count]
+/** The card on the photo wall: three boxes, then on to the full join form with them filled in */
+function RegisterCard() {
+  const { t } = useT()
+  const navigate = useNavigate()
+  const [gender, setGender] = useState<Gender | ''>('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const sp = new URLSearchParams({ mode: 'register' })
+    if (gender) sp.set('g', gender)
+    if (name.trim()) sp.set('name', name.trim())
+    if (phone.trim()) sp.set('phone', phone.trim())
+    navigate(`/sign-in?${sp}`)
+  }
+
   return (
-    <a href="#married" className="anim-float absolute -right-1 -bottom-14 z-10 block w-36 rounded-[1.6rem] border border-gold-light bg-paper/95 p-2.5 text-center shadow-[var(--shadow-lift)] backdrop-blur-sm sm:top-6 sm:-right-8 sm:bottom-auto sm:w-44 sm:p-3">
-      <span key={s.id} className="anim-fade block">
-        <StoryFace story={s} className="mx-auto h-16 w-16" />
-        <span className="mt-2 block text-[0.8125rem] leading-snug font-medium text-ink-soft">{t('home.recent')}</span>
-        <span className="display block text-lg !leading-tight">{storyNames(s, lang).join(' · ')}</span>
-        <span className="display foil block text-xl">{formatDate(s.date, lang).replace(/\s?\d{4}\s?/, ' ').trim()}</span>
-        {s.sample && <span className="tag mt-1 bg-gold-tint text-[0.6875rem] text-ink-soft">{t('card.sample')}</span>}
-      </span>
-    </a>
+    <form onSubmit={submit} className="w-full max-w-md justify-self-center overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-lift)] lg:justify-self-end" data-register-card>
+      <div className="bg-wine px-6 py-4 text-center text-white">
+        <h3 className="display text-[1.375rem]">{t('reg.title')}</h3>
+        <p className="text-[0.9375rem] text-white/90">{t('reg.sub')}</p>
+      </div>
+      <div className="grid gap-4 p-5 sm:p-6">
+        <fieldset>
+          <legend className="text-[0.9375rem] font-medium">{t('join.who')}</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+            {(
+              [
+                ['female', t('join.bride')],
+                ['male', t('join.groom')],
+              ] as const
+            ).map(([value, text]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={gender === value}
+                onClick={() => setGender(value)}
+                className={cn('min-h-11 rounded-lg border px-3 py-2 font-medium transition-colors', gender === value ? 'border-wine bg-wine-tint text-wine-deep' : 'border-[#cfd4da] hover:border-ink')}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label>
+          <span className="text-[0.9375rem] font-medium">{t('join.name')}</span>
+          <input className="input mt-1.5" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} />
+        </label>
+        <label>
+          <span className="text-[0.9375rem] font-medium">{t('reg.mobile')}</span>
+          <input className="input mt-1.5" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="07X XXX XXXX" maxLength={16} />
+        </label>
+        <button type="submit" className="btn btn-gold !min-h-12 text-base">
+          {t('join.cta')}
+        </button>
+      </div>
+    </form>
   )
 }
 
-/** The arch holds a photo the office uploaded. Until there is one, it holds a small 3D scene. */
-function PhotoArch({ src, scene, className }: { src?: string; scene: 'couple' | 'blessing'; className?: string }) {
-  const [failed, setFailed] = useState(false)
-  return (
-    <div className={cn('arch-ring aspect-[4/5]', className)}>
-      {src && !failed ? (
-        <img src={src} alt="" onError={() => setFailed(true)} className="arch h-full w-full object-cover" />
-      ) : (
-        <div className="arch relative h-full w-full overflow-hidden bg-[radial-gradient(120%_90%_at_50%_10%,#fffaf0,#f3e3bd_70%,#e9d29c)]">
-          <Mandala className="anim-spin-slow absolute top-[-8%] left-1/2 w-[120%] -translate-x-1/2 text-gold opacity-30" />
-          {scene === 'couple' ? (
-            <>
-              <I3d name="bride" className="absolute bottom-[12%] left-[7%] w-[50%]" />
-              <I3d name="groom" className="absolute right-[7%] bottom-[12%] w-[50%]" />
-              <I3d name="two-hearts" float className="absolute top-[20%] left-1/2 w-[20%] -translate-x-1/2" />
-              <I3d name="diya" className="anim-flicker absolute bottom-[6%] left-[6%] w-[17%]" />
-              <I3d name="bouquet" className="absolute right-[5%] bottom-[5%] w-[20%]" />
-            </>
-          ) : (
-            <>
-              <I3d name="wedding" className="absolute bottom-[20%] left-1/2 w-[62%] -translate-x-1/2" />
-              <I3d name="hibiscus" float className="absolute top-[18%] left-[12%] w-[18%]" />
-              <I3d name="dove" float className="absolute top-[14%] right-[10%] w-[24%] [animation-delay:-2s]" />
-              <I3d name="lotus" className="absolute bottom-[7%] left-[10%] w-[20%]" />
-              <I3d name="ring" className="absolute right-[10%] bottom-[8%] w-[18%]" />
-            </>
-          )}
-          <span className="absolute inset-x-0 bottom-0 h-[14%] bg-gradient-to-t from-[#d9bd7a]/70 to-transparent" aria-hidden="true" />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Chips({ title, group, param, counts, limit = 8 }: { title: string; group: OptGroup; param: string; counts: Map<string, number>; limit?: number }) {
-  const { opt } = useT()
-  const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit)
-  return (
-    <div>
-      <h3 className="display text-2xl text-wine">{title}</h3>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {rows.map(([key, n]) => (
-          <li key={key}>
-            <Link to={`/search?${param}=${key}`} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-paper py-1 pr-1.5 pl-4 text-[0.9375rem] font-medium transition-all hover:-translate-y-0.5 hover:border-gold hover:shadow-[var(--shadow-soft)]">
-              {opt(group, key)}
-              <span className="tag bg-gold-tint text-gold-deep tabular-nums">{n}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
+const EXPLORE: { key: string; label: 'field.religion' | 'field.district' | 'field.motherTongue' | 'field.profession' | 'home.abroad'; group: OptGroup; param: string; pick: (p: Profile) => string | null }[] = [
+  { key: 'religion', label: 'field.religion', group: 'religion', param: 'rel', pick: (p) => p.religion },
+  { key: 'district', label: 'field.district', group: 'district', param: 'dist', pick: (p) => p.district },
+  { key: 'tongue', label: 'field.motherTongue', group: 'motherTongue', param: 'mt', pick: (p) => p.motherTongue },
+  { key: 'profession', label: 'field.profession', group: 'profession', param: 'job', pick: (p) => p.profession },
+  { key: 'abroad', label: 'home.abroad', group: 'country', param: 'ctry', pick: (p) => (p.country === 'lk' ? null : p.country) },
+]
 
 export default function Home() {
-  const { t } = useT()
+  const { t, opt, brand } = useT()
   const all = usePublicProfiles()
   const user = useCurrentUser()
   const settings = useSettings()
   const hasStories = useStore((st) => st.stories.length > 0)
-  const browse = user?.gender ? `/search?g=${user.gender === 'female' ? 'male' : 'female'}` : '/search'
+  const [tab, setTab] = useState<Gender>(user?.gender === 'female' ? 'male' : 'female')
+  const [explore, setExplore] = useState(EXPLORE[0].key)
+  const ownHero = settings.photos.hero || site.photos.hero
+  const promisePhoto = settings.photos.about || site.photos.about || photos.promise
 
-  const data = useMemo(() => {
-    const newest = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    const tally = (pick: (p: Profile) => string | null) => {
-      const m = new Map<string, number>()
-      for (const p of all) {
-        const k = pick(p)
-        if (k) m.set(k, (m.get(k) ?? 0) + 1)
-      }
-      return m
+  const newest = useMemo(() => [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [all])
+  const latest = newest.filter((p) => p.gender === tab).slice(0, 8)
+  const exploreNow = EXPLORE.find((x) => x.key === explore) ?? EXPLORE[0]
+  const exploreRows = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const p of all) {
+      const k = exploreNow.pick(p)
+      if (k) m.set(k, (m.get(k) ?? 0) + 1)
     }
-    const byCountry = tally((p) => (p.country === 'lk' ? null : p.country))
-    const byDistrict = tally((p) => p.district)
-    return { newest, byReligion: tally((p) => p.religion), byDistrict, byCountry, byProfession: tally((p) => p.profession) }
-  }, [all])
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 18)
+  }, [all, exploreNow])
 
-  const stats: [number, string][] = [
-    [all.length, t('stat.ads')],
-    [data.byDistrict.size, t('stat.districts')],
-    [data.byCountry.size, t('stat.countries')],
-    [3, t('stat.languages')],
-  ]
-  const why: I3dName[] = ['speech', 'locked-key', 'star', 'house']
-  const steps: I3dName[] = ['id-card', 'search', 'love-letter']
+  const why: IconName[] = ['globe', 'shield', 'star', 'busts']
+  const steps: IconName[] = ['id-card', 'search', 'speech']
+  const tabBtn = (on: boolean) => cn('-mb-px min-h-12 border-b-[3px] px-1 text-[1.0625rem] font-semibold transition-colors sm:px-6', on ? 'border-wine text-wine' : 'border-transparent text-ink hover:text-wine')
 
   return (
     <>
-      {/* ---------- first screen ---------- */}
-      <section className="relative -mt-[4.5rem] overflow-hidden pt-[4.5rem]">
-        <Petals />
-        <Flourish className="pointer-events-none absolute top-24 left-2 hidden h-36 w-36 text-gold opacity-50 xl:block" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-8 sm:gap-12 sm:pt-10 lg:grid-cols-[1.08fr_0.92fr] lg:pt-14">
-          <div>
-            <p className="script page-in text-[2rem] text-gold-deep sm:text-[2.4rem]">{t('card.blessing')}</p>
-            <h1 className="display hero-title foil foil-live mt-1">{t('home.title')}</h1>
-            <p className="mt-5 max-w-xl text-lg text-ink-soft sm:text-xl">{t('home.lead')}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to={user ? browse : '/sign-in?mode=register'} className="btn btn-primary px-8">
-                {user ? t('nav.search') : t('join.cta')}
-              </Link>
-              <Link to={user ? '/post' : '/search'} className="btn btn-outline px-8">
-                {user ? t('nav.post') : t('nav.search')}
-              </Link>
-            </div>
-            <ul className="mt-9 hidden flex-wrap gap-x-7 gap-y-3 text-[0.9375rem] font-medium sm:flex">
-              {why.slice(0, 3).map((name, i) => (
-                <li key={name} className="flex items-center gap-2.5">
-                  <I3d name={name} className="h-9 w-9 flex-none" />
-                  {t(`why.${(i + 1) as 1 | 2 | 3}.title`)}
-                </li>
-              ))}
-            </ul>
+      {/* ---------- first screen: photographs, headline, search ---------- */}
+      <section className="relative isolate overflow-hidden bg-[#272c38] text-white">
+        {ownHero ? (
+          <Photo src={ownHero} eager className="!absolute inset-0 -z-20 !bg-none" imgClassName="object-[50%_25%]" />
+        ) : (
+          <div className="absolute inset-0 -z-20 grid sm:grid-cols-3" aria-hidden="true">
+            {photos.hero.map((src, i) => (
+              <Photo key={src} src={src} eager className={cn('h-full !bg-none', i !== 1 && 'max-sm:hidden')} imgClassName="object-[50%_22%]" />
+            ))}
           </div>
-
-          <div className="relative mx-auto mb-12 w-full max-w-[19rem] sm:mb-0 sm:max-w-[24rem] lg:max-w-[26rem]">
-            <Mandala className="anim-spin-slow pointer-events-none absolute -inset-12 text-gold opacity-40" />
-            <PhotoArch src={settings.photos.hero} scene="couple" className="anim-float-slow relative" />
-            <CoupleChip />
-            <span className="anim-float absolute -bottom-3 -left-3 flex h-20 w-20 items-center justify-center rounded-full border border-gold-light bg-paper shadow-[var(--shadow-lift)] [animation-delay:-3s] sm:-left-8">
-              <I3d name="ring" className="w-12" />
-            </span>
+        )}
+        <span className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(20,24,33,0.12)_0%,rgba(20,24,33,0.3)_36%,rgba(20,24,33,0.86)_78%,rgba(20,24,33,0.94)_100%)]" aria-hidden="true" />
+        <div className="mx-auto max-w-6xl px-4 pt-[clamp(11rem,30vw,19rem)] pb-7 text-center">
+          <h1 className="display hero-title [text-shadow:0_2px_18px_rgba(0,0,0,0.5)]">{t('home.title')}</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-lg text-white/95 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)] sm:text-xl">{t('home.lead')}</p>
+          <div className="mt-7">
+            <QuickSearch />
           </div>
         </div>
+        <ul className="flex flex-wrap items-center justify-center gap-x-0 gap-y-1 bg-black/45 px-4 py-3.5 text-[0.9375rem] font-medium">
+          {[`${all.length} ${t('stat.ads')}`, t('why.2.title'), t('why.1.title')].map((text, i) => (
+            <li key={text} className={cn('px-5', i > 0 && 'sm:border-l sm:border-white/35')}>
+              {text}
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div className="relative mx-auto max-w-6xl px-4 pt-6 pb-4">
-          <QuickSearch />
-          <p className="mt-3 text-center">
-            <Link to="/search" className="link text-[0.9375rem]">
-              {t('quick.more')}
+      {/* ---------- what families get ---------- */}
+      <section className="bg-paper">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:py-16">
+          <SectionHead title={t('why.title')} lead={t('why.lead')} />
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {([1, 2, 3, 4] as const).map((n) => (
+              <li key={n} className="rounded-xl border border-line p-5">
+                <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gold-tint">
+                  <LineIcon name={why[n - 1]} bare className="h-7 w-7" />
+                </span>
+                <h3 className="mt-4 text-lg leading-snug font-bold">{t(`why.${n}.title`)}</h3>
+                <p className="mt-1.5 text-[0.9375rem] text-ink-soft">{t(`why.${n}.text`)}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-5 rounded-xl border border-gold-light bg-gold-tint p-6 sm:p-8">
+            <span className="flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-paper">
+              <LineIcon name="office" bare className="h-8 w-8" />
+            </span>
+            <div className="min-w-0 flex-1 basis-72">
+              <h3 className="display text-2xl">{t('home.office.title')}</h3>
+              <p className="mt-1.5 max-w-2xl text-ink-soft">{t('home.office.text')}</p>
+            </div>
+            <Link to="/contact" className="btn btn-gold px-7">
+              {t('home.office.cta')}
             </Link>
-          </p>
+          </div>
         </div>
       </section>
 
-      {/* ---------- live numbers ---------- */}
-      <section className="mx-auto max-w-6xl px-4 pt-10">
-        <dl className="grid grid-cols-2 gap-y-8 md:grid-cols-4">
-          {stats.map(([value, label], i) => (
-            <Reveal key={label} delay={i * 110} className={cn('px-4 text-center', i > 0 && 'md:border-l md:border-line', i % 2 === 1 && 'border-l border-line')}>
-              <dd className="display foil text-5xl sm:text-6xl">
-                <CountUp value={value} />
-              </dd>
-              <dt className="mt-1 text-ink-soft">{label}</dt>
-            </Reveal>
+      {/* ---------- our promise ---------- */}
+      <section className="overflow-hidden" style={{ background: 'radial-gradient(30rem 20rem at 14% 8%, rgba(255,255,255,0.85), transparent 70%), radial-gradient(24rem 18rem at 58% 92%, rgba(255,255,255,0.7), transparent 70%), #f2e7df' }}>
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:pt-0">
+          <blockquote className="lg:py-20">
+            <Quote className="h-14 w-14 fill-current text-ink/15" strokeWidth={0} aria-hidden="true" />
+            <p className="display mt-5 text-[1.5rem] sm:text-[2rem]">{t('home.promise')}</p>
+            <footer className="mt-5 text-ink-soft">- {t('home.promiseBy', { brand })}</footer>
+          </blockquote>
+          <Photo src={promisePhoto} className="aspect-[9/10] w-full max-w-md justify-self-center rounded-t-2xl lg:self-end" imgClassName="object-[50%_20%]" />
+        </div>
+      </section>
+
+      {/* ---------- how it works ---------- */}
+      <section className="bg-paper">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:py-16">
+          <SectionHead align="center" title={t('home.how')} />
+          <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+            {steps.map((name, i) => {
+              const n = (i + 1) as 1 | 2 | 3
+              return (
+                <li key={name} className="text-center">
+                  <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-wine-tint">
+                    <LineIcon name={name} bare className="h-10 w-10 !text-wine" />
+                  </span>
+                  <h3 className="mt-5 text-xl font-bold">
+                    <span className="text-wine tabular-nums">{n}.</span> {t(`home.step${n}.title`)}
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-xs text-ink-soft">{t(`home.step${n}.text`)}</p>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      </section>
+
+      {/* ---------- newest proposals ---------- */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:py-16">
+        <SectionHead title={t('home.newest')} lead={t('home.newestLead')} />
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-line">
+          <div className="flex gap-6" role="group" aria-label={t('home.newest')}>
+            <button type="button" aria-pressed={tab === 'female'} onClick={() => setTab('female')} className={tabBtn(tab === 'female')} data-tab="female">
+              {t('tab.brides')}
+            </button>
+            <button type="button" aria-pressed={tab === 'male'} onClick={() => setTab('male')} className={tabBtn(tab === 'male')} data-tab="male">
+              {t('tab.grooms')}
+            </button>
+          </div>
+          <Link to={`/search?g=${tab}`} className="link mb-3">
+            {t('home.seeAll', { n: all.length })}
+          </Link>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {latest.map((p, i) => (
+            <AdCard key={p.id} p={p} className={cn(i >= 4 && 'max-sm:hidden')} />
           ))}
-        </dl>
+        </div>
       </section>
 
       {/* ---------- the wedding card ---------- */}
       {hasStories && (
-        <section id="married" className="relative mt-20 scroll-mt-24 overflow-hidden border-y border-line bg-[linear-gradient(180deg,#f8efda,#fbf6ec)] py-16 sm:py-20">
-          <Flourish className="pointer-events-none absolute top-4 left-4 h-28 w-28 text-gold opacity-60 sm:h-40 sm:w-40" />
-          <Flourish className="pointer-events-none absolute top-4 right-4 h-28 w-28 rotate-90 text-gold opacity-60 sm:h-40 sm:w-40" />
-          <Flourish className="pointer-events-none absolute bottom-4 left-4 hidden h-40 w-40 -rotate-90 text-gold opacity-60 sm:block" />
-          <Flourish className="pointer-events-none absolute right-4 bottom-4 hidden h-40 w-40 rotate-180 text-gold opacity-60 sm:block" />
-          <div className="relative mx-auto max-w-6xl px-4">
-            <Reveal>
-              <SectionHead title={t('card.blessing')} lead={t('card.lead')} />
-            </Reveal>
-            <div className="mt-12">
+        <section id="married" className="scroll-mt-20 bg-paper">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:py-16">
+            <SectionHead align="center" title={t('card.blessing')} lead={t('card.lead')} />
+            <div className="mt-10">
               <WeddingCard />
             </div>
           </div>
         </section>
       )}
 
-      {/* ---------- why families use it ---------- */}
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-20 lg:grid-cols-[0.85fr_1.15fr]">
-        <Reveal from="left" className="relative mx-auto w-full max-w-[22rem]">
-          <Mandala className="pointer-events-none absolute -inset-10 text-gold opacity-30" />
-          <PhotoArch src={settings.photos.about} scene="blessing" className="relative" />
-          <I3d name="diya" float className="absolute -top-4 -right-4 h-20 w-20" />
-        </Reveal>
-        <div>
-          <Reveal>
-            <h2 className="display foil text-4xl sm:text-5xl">{t('why.title')}</h2>
-            <p className="mt-3 max-w-xl text-lg text-ink-soft">{t('why.lead')}</p>
-          </Reveal>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-            {why.map((name, i) => {
-              const n = (i + 1) as 1 | 2 | 3 | 4
-              return (
-                <Reveal as="li" key={name} delay={i * 110} className="card lift p-5">
-                  <I3d name={name} className="h-14 w-14" />
-                  <h3 className="display mt-3 text-2xl">{t(`why.${n}.title`)}</h3>
-                  <p className="mt-1.5 text-[0.9688rem] text-ink-soft">{t(`why.${n}.text`)}</p>
-                </Reveal>
-              )
-            })}
-          </ul>
+      {/* ---------- join: a card on a wall of photographs ---------- */}
+      <section className="relative isolate overflow-hidden">
+        <div className="absolute inset-x-0 top-56 bottom-0 -z-10 grid grid-cols-3 gap-3 px-3 [mask-image:linear-gradient(180deg,transparent,black_30%)] sm:grid-cols-4 lg:top-44 lg:grid-cols-6" aria-hidden="true">
+          {photos.wall.map((src, i) => (
+            <Photo key={src} src={src} className={cn('aspect-[11/14] rounded-xl', i % 2 === 1 && 'translate-y-10', i >= 9 && 'max-sm:hidden', i >= 8 && 'sm:max-lg:hidden')} imgClassName="object-[50%_20%]" />
+          ))}
         </div>
-      </section>
-
-      {/* ---------- newest proposals ---------- */}
-      <section className="pt-20">
-        <Reveal className="px-4">
-          <SectionHead title={t('home.newest')} lead={t('home.newestLead')} />
-        </Reveal>
-        <div className="mx-auto mt-8 max-w-[90rem]">
-          <AutoRow label={t('home.newest')} prevLabel={t('home.rowPrev')} nextLabel={t('home.rowNext')}>
-            {data.newest.slice(0, 14).map((p) => (
-              <AdCard key={p.id} p={p} className="w-[17.5rem] flex-none" />
-            ))}
-          </AutoRow>
+        <div className="mx-auto grid max-w-6xl gap-9 px-4 pt-14 pb-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:pb-44">
+          <div>
+            <h2 className="display text-[1.75rem] sm:text-4xl">{user ? t('home.cta.title') : t('reg.headline')}</h2>
+            <p className="mt-3 max-w-xl text-lg text-ink-soft">{user ? t('home.cta.text') : t('reg.lead')}</p>
+            {user && (
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link to="/post" className="btn btn-primary px-8">
+                  {t('nav.post')}
+                </Link>
+                <Link to="/packages" className="btn btn-outline px-8">
+                  {t('home.cta.packages')}
+                </Link>
+              </div>
+            )}
+          </div>
+          {!user && <RegisterCard />}
+          {user && <span className="hidden min-h-80 lg:block" aria-hidden="true" />}
         </div>
-        <p className="mt-6 text-center">
-          <Link to="/search" className="btn btn-primary px-8">
-            {t('home.seeAll', { n: all.length })}
-          </Link>
-        </p>
-      </section>
-
-      {/* ---------- how it works ---------- */}
-      <section className="mx-auto max-w-6xl px-4 pt-20">
-        <Reveal>
-          <SectionHead title={t('home.how')} />
-        </Reveal>
-        <ol className="relative mt-10 grid gap-6 md:grid-cols-3">
-          <span className="pointer-events-none absolute top-12 right-[16%] left-[16%] hidden border-t-2 border-dashed border-gold-light md:block" aria-hidden="true" />
-          {steps.map((name, i) => {
-            const n = (i + 1) as 1 | 2 | 3
-            return (
-              <Reveal as="li" key={name} delay={i * 140} className="relative text-center">
-                <span className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-paper to-gold-tint shadow-[var(--shadow-lift)] ring-1 ring-gold-light">
-                  <I3d name={name} className="h-16 w-16" />
-                  <span className="display absolute -top-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-wine text-xl !leading-none text-paper" aria-hidden="true">
-                    {n}
-                  </span>
-                </span>
-                <h3 className="display mt-4 text-3xl">{t(`home.step${n}.title`)}</h3>
-                <p className="mx-auto mt-2 max-w-xs text-ink-soft">{t(`home.step${n}.text`)}</p>
-              </Reveal>
-            )
-          })}
-        </ol>
-        <p className="mt-10 text-center">
-          <Link to={user ? browse : '/sign-in?mode=register'} className="btn btn-gold px-10">
-            {t('home.findMatch')}
-          </Link>
-        </p>
-      </section>
-
-      {/* ---------- browse by ---------- */}
-      <section className="mx-auto max-w-6xl px-4 pt-20">
-        <Reveal>
-          <SectionHead title={t('home.index')} lead={t('home.indexLead')} />
-        </Reveal>
-        <Reveal className="card mt-8 grid gap-8 p-6 sm:p-8 md:grid-cols-2">
-          <Chips title={t('field.religion')} group="religion" param="rel" counts={data.byReligion} />
-          <Chips title={t('field.district')} group="district" param="dist" counts={data.byDistrict} />
-          <Chips title={t('home.abroad')} group="country" param="ctry" counts={data.byCountry} />
-          <Chips title={t('field.profession')} group="profession" param="job" counts={data.byProfession} />
-        </Reveal>
       </section>
 
       {/* ---------- questions ---------- */}
-      <section className="mx-auto max-w-3xl px-4 pt-20">
-        <Reveal>
+      <section className="bg-paper">
+        <div className="mx-auto max-w-4xl px-4 py-14 sm:py-16">
           <SectionHead title={t('help.faq')} />
-        </Reveal>
-        <Reveal className="card mt-8 px-6">
-          {([1, 2, 3, 5] as const).map((n) => (
-            <details key={n} className="group border-b border-line last:border-b-0">
-              <summary className="flex min-h-16 list-none items-center justify-between gap-4 py-3 text-[1.0625rem] font-semibold">
-                {t(`help.q${n}`)}
-                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full border border-gold text-gold-deep transition-transform duration-300 group-open:rotate-180">
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </summary>
-              <p className="max-w-[62ch] pb-5 text-ink-soft">{t(`help.a${n}`)}</p>
-            </details>
-          ))}
-        </Reveal>
-        <p className="mt-5 text-center">
-          <Link to="/help" className="link">
-            {t('home.faqAll')}
-          </Link>
-        </p>
+          <div className="mt-7 grid gap-3">
+            {([1, 2, 3, 5] as const).map((n, i) => (
+              <details key={n} className="group rounded-xl border border-line open:shadow-[var(--shadow-soft)]">
+                <summary className="flex min-h-[4.25rem] list-none items-center gap-4 px-5 py-3 text-[1.0625rem] font-semibold sm:text-lg">
+                  <span className="flex-none font-normal text-ink-soft tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="min-w-0 flex-1">{t(`help.q${n}`)}</span>
+                  <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full border border-ink">
+                    <Plus className="h-4 w-4 group-open:hidden" aria-hidden="true" />
+                    <Minus className="hidden h-4 w-4 group-open:block" aria-hidden="true" />
+                  </span>
+                </summary>
+                <p className="mx-5 max-w-[68ch] border-t border-line py-4 text-ink-soft">{t(`help.a${n}`)}</p>
+              </details>
+            ))}
+          </div>
+          <p className="mt-6">
+            <Link to="/help" className="link">
+              {t('home.faqAll')}
+            </Link>
+          </p>
+        </div>
       </section>
 
-      {/* ---------- closing invitation ---------- */}
-      <section className="mx-auto max-w-6xl px-4 pt-20">
-        <Reveal from="zoom" className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(140deg,#8d2238,#4a0f1b)] px-6 py-14 text-center text-paper sm:px-12 sm:py-16">
-          <Mandala className="anim-spin-slow pointer-events-none absolute -top-32 -left-32 h-96 w-96 text-gold opacity-25" />
-          <Mandala className="anim-spin-slow pointer-events-none absolute -right-32 -bottom-32 h-96 w-96 text-gold opacity-25" />
-          <div className="relative">
-            <I3d name="ring" className="mx-auto w-16" />
-            <h2 className="display mx-auto mt-4 max-w-2xl text-4xl text-gold-light sm:text-5xl">{t('home.cta.title')}</h2>
-            <p className="mx-auto mt-4 max-w-xl text-lg text-[#f3e0d6]">{t('home.cta.text')}</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link to="/post" className="btn btn-gold px-9">
-                {t('nav.post')}
-              </Link>
-              <Link to="/packages" className="btn border-gold-light/70 px-9 text-gold-light hover:bg-paper/10">
-                {t('home.cta.packages')}
-              </Link>
-            </div>
+      {/* ---------- explore by ---------- */}
+      <section className="mx-auto max-w-6xl px-4 pt-14 sm:pt-16">
+        <div className="card p-5 sm:p-7">
+          <h2 className="display text-2xl sm:text-[1.75rem]">{t('home.index')}</h2>
+          <div className="mt-4 flex gap-x-6 gap-y-1 overflow-x-auto border-b border-line" role="group" aria-label={t('home.index')}>
+            {EXPLORE.map((x) => (
+              <button key={x.key} type="button" aria-pressed={explore === x.key} onClick={() => setExplore(x.key)} className={cn(tabBtn(explore === x.key), '!px-1 !text-base whitespace-nowrap')}>
+                {t(x.label)}
+              </button>
+            ))}
           </div>
-        </Reveal>
+          <ul className="mt-5 flex flex-wrap gap-2.5">
+            {exploreRows.map(([key, n]) => (
+              <li key={key}>
+                <Link to={`/search?${exploreNow.param}=${key}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-paper px-3.5 py-1.5 text-[0.9375rem] transition-colors hover:border-gold hover:bg-gold-tint">
+                  {opt(exploreNow.group, key)}
+                  <span className="text-sm text-ink-soft tabular-nums">{n}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </>
   )

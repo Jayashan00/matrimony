@@ -6,9 +6,9 @@ import { useT } from '../i18n'
 import { api } from '../api'
 import { useCurrentUser, useStore } from '../store/useStore'
 import { cn, formatDate } from '../lib/utils'
-import { I3d, type I3dName } from './I3d'
+import { LineIcon, type IconName } from './LineIcon'
 
-const ICON: Record<Notice['type'], I3dName> = {
+const ICON: Record<Notice['type'], IconName> = {
   request_new: 'love-letter',
   request_accepted: 'heart-hands',
   request_declined: 'envelope',
@@ -53,7 +53,7 @@ export function NoticeBell({ className }: { className?: string }) {
     <div ref={box} className={cn('relative', className)}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${t('notice.title')} (${unread})`} data-unread={unread} className="btn btn-quiet relative !min-h-10 !px-2.5">
         <Bell className="h-5 w-5" aria-hidden="true" />
-        {unread > 0 && <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-kumkum px-1 text-xs font-bold text-paper tabular-nums">{unread}</span>}
+        {unread > 0 && <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-kumkum px-1 text-xs font-semibold text-paper tabular-nums">{unread}</span>}
       </button>
       {open && (
         <div className="anim-pop card absolute top-full right-0 z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden !rounded-2xl shadow-[var(--shadow-lift)]">
@@ -80,7 +80,7 @@ export function NoticeBell({ className }: { className?: string }) {
                     }}
                     className={cn('flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left last:border-b-0 hover:bg-gold-tint', !n.read && 'bg-gold-tint/50')}
                   >
-                    <I3d name={ICON[n.type]} className="h-8 w-8 flex-none" />
+                    <LineIcon name={ICON[n.type]} className="h-8 w-8 flex-none" />
                     <span className="min-w-0">
                       <span className={cn('block text-[0.9375rem]', !n.read && 'font-semibold')}>{t(`notice.${n.type}`, { id: n.adId ?? '' })}</span>
                       <span className="block text-xs text-ink-soft">{formatDate(n.at, lang)}</span>

@@ -3,8 +3,9 @@ import { useT } from '../i18n'
 import { useCurrentUser, useSettings } from '../store/useStore'
 import { site } from '../site.config'
 import { cn, formatRupees } from '../lib/utils'
-import { I3d, type I3dName } from '../components/I3d'
+import { LineIcon, type IconName } from '../components/LineIcon'
 import { PageHead } from '../components/ui'
+import { photos } from '../photos'
 
 /** What things cost. Every amount comes from Admin > Settings, so the matchmaker can change it at any time. */
 export default function Packages() {
@@ -12,7 +13,7 @@ export default function Packages() {
   const settings = useSettings()
   const user = useCurrentUser()
   const { fees } = settings
-  const rows: { icon: I3dName; title: string; text: string; amount: number; highlight?: boolean }[] = [
+  const rows: { icon: IconName; title: string; text: string; amount: number; highlight?: boolean }[] = [
     { icon: 'id-card', title: t('fees.join'), text: t('fees.joinText'), amount: 0 },
     { icon: 'memo', title: t('fees.post'), text: t('fees.postText', { n: settings.adDays }), amount: fees.post, highlight: true },
     { icon: 'call', title: t('fees.contact'), text: t('fees.contactText'), amount: fees.contact },
@@ -22,11 +23,11 @@ export default function Packages() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <PageHead title={t('fees.title')} lead={t('fees.lead')} />
+      <PageHead title={t('fees.title')} lead={t('fees.lead')} photo={photos.banner.fees} />
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {rows.map((row) => (
           <li key={row.title} className={cn('card flex flex-col p-6', row.highlight && 'card-featured')}>
-            <I3d name={row.icon} className="h-16 w-16" />
+            <LineIcon name={row.icon} className="h-16 w-16" />
             <h2 className="display mt-3 text-2xl">{row.title}</h2>
             <p className="display foil mt-1 text-4xl tabular-nums">{row.amount === 0 ? t('fees.free') : formatRupees(row.amount)}</p>
             <p className="mt-2 text-[0.9688rem] text-ink-soft">{row.text}</p>
@@ -34,8 +35,8 @@ export default function Packages() {
         ))}
       </ul>
 
-      <section className="card mt-6 grid items-center gap-6 p-6 sm:grid-cols-[auto_1fr] sm:p-8">
-        <I3d name="bank" className="mx-auto h-24 w-24" />
+      <section className="card mt-6 grid items-center gap-6 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-8">
+        <LineIcon name="bank" className="mx-auto h-24 w-24" />
         <div>
           <h2 className="display text-3xl">{t('fees.howTitle')}</h2>
           <ol className="mt-3 grid list-decimal gap-1.5 pl-5">

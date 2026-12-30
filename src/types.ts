@@ -73,7 +73,7 @@ export interface Profile {
   adminNote?: string
   /** When the poster ticked the declaration */
   agreedAt?: string
-  /** Sample ads only: name of a stand-in picture in public/i3d */
+  /** Sample ads only: marks the ad as having a picture, so the photo lock can be tried out. No file is behind it; a plain shape is shown. */
   avatar?: string
   createdAt: string
   updatedAt: string

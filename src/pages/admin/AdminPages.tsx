@@ -14,7 +14,7 @@ import { toast, useCurrentUser, useStore } from '../../store/useStore'
 import { can } from '../../lib/policy'
 import { adTitle } from '../../lib/adText'
 import { ageOf, cn, formatDate, formatRupees } from '../../lib/utils'
-import { I3d } from '../../components/I3d'
+import { LineIcon } from '../../components/LineIcon'
 import { StateChip, StatusChip } from '../../components/status'
 import { Avatar, Field, Modal, Segmented } from '../../components/ui'
 import { AdminShell, Empty, Stat, useWaiting } from './shell'
@@ -234,7 +234,7 @@ export function AdminPayments() {
                   </button>
                 ) : (
                   <span className="flex h-20 w-16 flex-none items-center justify-center rounded-lg border border-dashed border-line">
-                    <I3d name={p.method === 'office' ? 'bank' : 'phone'} className="h-9 w-9" />
+                    <LineIcon name={p.method === 'office' ? 'bank' : 'phone'} className="h-9 w-9" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1 basis-56">
@@ -422,7 +422,7 @@ export function AdminAds() {
                     <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <StatusChip status={a.status} />
                       <span className="tag bg-ivory text-ink-soft">{t(`source.${a.source ?? 'site'}`)}</span>
-                      <span className="tag bg-ivory text-ink-soft">{branch?.name ?? t('admin.noBranch')}</span>
+                      <span className="tag !inline-block max-w-full truncate bg-ivory align-bottom text-ink-soft">{branch?.name ?? t('admin.noBranch')}</span>
                       <span className="text-sm text-ink-soft">{formatDate(a.createdAt, lang)}</span>
                     </p>
                     {a.adminNote && <p className="mt-2 border-l-2 border-wine pl-3 text-[0.9375rem]">{a.adminNote}</p>}
@@ -676,7 +676,7 @@ export function AdminMembers() {
           <tbody>
             {members.map((m) => (
               <tr key={m.id} className={cn('border-b border-line last:border-b-0', m.blocked && 'bg-kumkum-tint/50')}>
-                <td className="px-4 py-3 font-medium">
+                <td className="max-w-64 min-w-40 px-4 py-3 font-medium [overflow-wrap:anywhere]">
                   {m.name}
                   {m.gender && <span className="ml-2 text-sm text-ink-soft">{m.gender === 'female' ? t('join.bride') : t('join.groom')}</span>}
                 </td>
@@ -687,7 +687,7 @@ export function AdminMembers() {
                 <td className="px-4 py-3 text-right tabular-nums">{formatRupees(payments.filter((p) => p.userId === m.id && p.status === 'approved').reduce((sum, p) => sum + p.amount, 0))}</td>
                 <td className="px-4 py-3 text-right">
                   {can(user?.role, 'members.block') && (
-                    <button type="button" onClick={() => act(() => api.admin.blockMember(m.id, !m.blocked), t('admin.saved'))} className={cn('btn btn-sm', m.blocked ? 'btn-primary' : 'btn-outline')}>
+                    <button type="button" onClick={() => act(() => api.admin.blockMember(m.id, !m.blocked), t('admin.saved'))} className={cn('btn btn-sm whitespace-nowrap', m.blocked ? 'btn-primary' : 'btn-outline')}>
                       {m.blocked ? t('admin.members.unblock') : t('admin.members.block')}
                     </button>
                   )}

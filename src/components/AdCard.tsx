@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, Briefcase, Flower2, GraduationCap, Heart, MapPin, Ruler } from 'lucide-react'
+import { BadgeCheck, Heart, MapPin } from 'lucide-react'
 import type { Profile } from '../types'
 import { useT } from '../i18n'
 import { toast, useStore } from '../store/useStore'
@@ -38,8 +38,8 @@ export function AdTags({ p }: { p: Profile }) {
   const { t } = useT()
   return (
     <>
-      {p.featured && <span className="tag bg-[image:var(--foil)] text-[#3a2a08]">{t('ad.featured')}</span>}
-      {isNew(p) && <span className="tag bg-wine text-paper">{t('ad.new')}</span>}
+      {p.featured && <span className="tag bg-gold-tint text-gold-deep">{t('ad.featured')}</span>}
+      {isNew(p) && <span className="tag bg-wine text-white">{t('ad.new')}</span>}
       {p.verified && (
         <span className="tag bg-leaf-tint text-leaf">
           <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -63,8 +63,8 @@ export function ShortlistButton({ p, actions, className, round = false }: { p: P
         aria-label={label}
         onClick={actions.onShortlist}
         className={cn(
-          'z-10 flex h-11 w-11 flex-none items-center justify-center rounded-full border bg-paper/95 shadow-[0_8px_16px_-8px_rgba(43,31,26,0.6)] transition-colors',
-          actions.shortlisted ? 'border-wine text-wine' : 'border-gold-light text-ink-soft hover:text-wine',
+          'z-10 flex h-11 w-11 flex-none items-center justify-center rounded-full border bg-paper transition-colors',
+          actions.shortlisted ? 'border-wine text-wine' : 'border-line text-ink-soft hover:border-gold hover:text-wine',
           className,
         )}
       >
@@ -79,16 +79,11 @@ export function ShortlistButton({ p, actions, className, round = false }: { p: P
   )
 }
 
-function Fact({ icon: I, children, wide = false }: { icon: typeof MapPin; children: string; wide?: boolean }) {
-  return (
-    <li className={cn('flex min-w-0 items-center gap-1.5', wide && 'col-span-2')}>
-      <I className="h-4 w-4 flex-none text-gold-deep" aria-hidden="true" />
-      <span className="truncate">{children}</span>
-    </li>
-  )
-}
-
-/** An ad as a portrait card: used on the home page, in search results and on the shortlist */
+/**
+ * An ad as a photo card: used on the home page, in search results and on the shortlist.
+ * The card measures its own width, so in a narrow column (two across on a phone) the two
+ * buttons stack instead of squeezing.
+ */
 export function AdCard({ p, className }: { p: Profile; className?: string }) {
   const { t, opt } = useT()
   const prefs = useStore((s) => s.prefs)
@@ -96,57 +91,56 @@ export function AdCard({ p, className }: { p: Profile; className?: string }) {
   const score = matchScore(p, prefs)
 
   return (
-    <article className={cn('card lift relative flex flex-col overflow-hidden', p.featured && 'card-featured', className)}>
-      <div className="relative">
-        <ProfilePicture p={p} className="aspect-[5/4]" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-paper to-transparent" />
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          {p.featured && <span className="tag bg-[image:var(--foil)] text-[#3a2a08] shadow-sm">{t('ad.featured')}</span>}
-          {isNew(p) && <span className="tag bg-wine text-paper shadow-sm">{t('ad.new')}</span>}
-        </div>
-        <ShortlistButton p={p} actions={actions} round className="absolute top-3 right-3" />
-        {score !== null && <span className="tag absolute bottom-3 left-3 bg-paper/95 text-wine shadow-sm">{t('match.percent', { n: score })}</span>}
+    <article className={cn('card @container relative flex flex-col overflow-hidden transition-shadow hover:shadow-[var(--shadow-lift)]', p.featured && 'card-featured', className)}>
+      <div className="relative [container-type:inline-size]">
+        <Link to={`/ad/${p.id}`} tabIndex={-1} aria-hidden="true" className="block">
+          <ProfilePicture p={p} className="aspect-[4/5] w-full" />
+        </Link>
+        <p className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 pr-14">
+          {p.featured && <span className="tag bg-paper text-gold-deep shadow-sm">{t('ad.featured')}</span>}
+          {isNew(p) && <span className="tag bg-wine text-white shadow-sm">{t('ad.new')}</span>}
+          {score !== null && <span className="tag bg-ink text-white shadow-sm">{t('match.percent', { n: score })}</span>}
+        </p>
+        <ShortlistButton p={p} actions={actions} round className="absolute top-2 right-2 !h-10 !w-10 shadow-sm" />
       </div>
 
-      <div className="flex flex-1 flex-col px-4 pt-1 pb-4">
-        <h3 className="display flex items-center gap-1.5 text-2xl break-words">
-          <Link to={`/ad/${p.id}`} className="after:absolute after:inset-0 hover:text-wine">
+      <div className="flex flex-1 flex-col p-3.5 @[16rem]:p-4">
+        <p className="text-sm font-semibold text-wine tabular-nums">
+          {t('ad.no')} {p.id}
+        </p>
+        <h3 className="mt-0.5 flex items-center gap-1.5 text-[1.0625rem] leading-snug font-bold @[16rem]:text-[1.1875rem]">
+          <Link to={`/ad/${p.id}`} className="hover:text-wine">
             {adTitle(p, opt)}
           </Link>
           {p.verified && (
             <span className="flex-none text-leaf" title={t('ad.verified')}>
-              <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+              <BadgeCheck className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
               <span className="sr-only">{t('ad.verified')}</span>
             </span>
           )}
         </h3>
-        <p className="text-sm text-ink-soft tabular-nums">
-          {t('ad.no')} {p.id}
-        </p>
-
-        <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[0.9rem]">
-          <Fact icon={MapPin} wide>
-            {adLocation(p, opt)}
-          </Fact>
-          <Fact icon={Flower2}>{opt('religion', p.religion)}</Fact>
-          <Fact icon={Ruler}>{feetInches(p.heightCm)}</Fact>
-          <Fact icon={Briefcase} wide>
-            {opt('profession', p.profession)}
-          </Fact>
-          <Fact icon={GraduationCap} wide>
-            {opt('education', p.education)}
-          </Fact>
+        <ul className="mt-2 space-y-1 text-[0.9375rem]">
+          <li className="truncate">{`${feetInches(p.heightCm)} · ${opt('religion', p.religion)}`}</li>
+          <li className="truncate">{opt('profession', p.profession)}</li>
+          <li className="flex min-w-0 items-center gap-1.5">
+            <MapPin className="h-4 w-4 flex-none text-wine" aria-hidden="true" />
+            <span className="truncate">{adLocation(p, opt)}</span>
+          </li>
         </ul>
+        <p className="mt-2 line-clamp-2 hidden text-sm text-ink-soft @[16rem]:block">{adHeadline(p, t)}</p>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-4">
-          <label className="check relative z-10 -ml-1.5 text-sm font-medium">
-            <input type="checkbox" checked={actions.comparing} onChange={actions.onCompare} />
-            {t('compare.tick')}
-          </label>
-          <span className="btn btn-outline btn-sm pointer-events-none ml-auto !px-3.5 whitespace-nowrap" aria-hidden="true">
-            {t('compare.viewAd')}
-          </span>
+        <div className="mt-auto grid gap-2 pt-4 @[16rem]:grid-cols-2">
+          <Link to={`/ad/${p.id}#contact`} className="btn btn-primary btn-sm !px-2">
+            {t('card.request')}
+          </Link>
+          <Link to={`/ad/${p.id}`} className="btn btn-gold btn-sm !px-2">
+            {t('card.view')}
+          </Link>
         </div>
+        <label className="check mt-1.5 -mb-1 -ml-1.5 text-sm text-ink-soft">
+          <input type="checkbox" checked={actions.comparing} onChange={actions.onCompare} />
+          {t('compare.tick')}
+        </label>
       </div>
     </article>
   )
@@ -161,9 +155,11 @@ export function ListAd({ p }: { p: Profile }) {
 
   return (
     <article data-list-ad className="card relative flex items-start gap-4 p-4">
-      <ProfilePicture p={p} className="h-24 w-20 flex-none rounded-2xl border border-gold-light sm:h-28 sm:w-24" />
+      <span className="block h-24 w-20 flex-none overflow-hidden rounded-lg [container-type:inline-size] sm:h-28 sm:w-24">
+        <ProfilePicture p={p} label={false} className="h-full w-full" />
+      </span>
       <div className="min-w-0 flex-1">
-        <h3 className="display flex flex-wrap items-center gap-x-2 text-2xl">
+        <h3 className="flex flex-wrap items-center gap-x-2 text-xl leading-snug font-bold">
           <Link to={`/ad/${p.id}`} className="after:absolute after:inset-0 hover:text-wine">
             {adTitle(p, opt)}
           </Link>
@@ -173,8 +169,8 @@ export function ListAd({ p }: { p: Profile }) {
           <span className="tabular-nums">
             {t('ad.no')} {p.id}
           </span>
-          <span className="mx-2 text-gold" aria-hidden="true">
-            ◆
+          <span className="mx-2 text-line" aria-hidden="true">
+            |
           </span>
           {adLocation(p, opt)}
         </p>

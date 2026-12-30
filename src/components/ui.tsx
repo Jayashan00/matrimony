@@ -1,21 +1,22 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, Lock, UserRound, X } from 'lucide-react'
+import { CameraOff, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, Lock, X } from 'lucide-react'
 import type { Profile } from '../types'
 import { LANGS, useT } from '../i18n'
 import { useStore, useToasts } from '../store/useStore'
 import { useAccess } from '../api'
 import { cn, hashOf } from '../lib/utils'
-import { Divider, LogoMark } from './art'
-import { i3dUrl } from './I3d'
+import { LogoMark } from './art'
+import { Photo } from './Photo'
+import { standIns } from '../photos'
 
 /** Emblem and name. `light` is for dark backgrounds such as the footer. */
 export function Logo({ className, light = false, markOnlyOnPhone = false }: { className?: string; light?: boolean; markOnlyOnPhone?: boolean }) {
   const { brand } = useT()
   return (
-    <Link to="/" className={cn('group inline-flex items-center gap-2.5', className)}>
-      <LogoMark className="h-9 w-9 flex-none transition-transform duration-500 group-hover:rotate-[8deg] sm:h-11 sm:w-11" />
-      <span className={cn('display text-[1.25rem] !leading-none whitespace-nowrap sm:text-[1.7rem]', light ? 'text-gold-light' : 'foil', markOnlyOnPhone && 'max-sm:sr-only')}>{brand}</span>
+    <Link to="/" className={cn('inline-flex items-center gap-2.5', className)}>
+      <LogoMark className="h-9 w-9 flex-none sm:h-10 sm:w-10" />
+      <span className={cn('display text-[1.3rem] !leading-none whitespace-nowrap sm:text-[1.5rem]', light ? 'text-white' : 'text-wine', markOnlyOnPhone && 'max-sm:sr-only')}>{brand}</span>
     </Link>
   )
 }
@@ -25,7 +26,7 @@ export function LanguageSwitch({ className, compact = false }: { className?: str
   const setLang = useStore((s) => s.setLang)
   const { t } = useT()
   return (
-    <div role="group" aria-label={t('common.language')} className={cn('inline-flex rounded-full border border-gold bg-paper p-0.5', className)}>
+    <div role="group" aria-label={t('common.language')} className={cn('inline-flex rounded-lg border border-line bg-paper p-0.5', className)}>
       {LANGS.map((l) => (
         <button
           key={l.code}
@@ -33,7 +34,7 @@ export function LanguageSwitch({ className, compact = false }: { className?: str
           lang={l.code}
           aria-pressed={lang === l.code}
           onClick={() => setLang(l.code)}
-          className={cn('min-h-9 rounded-full px-2.5 text-sm leading-none font-semibold transition-colors sm:px-3', lang === l.code ? 'bg-wine text-paper' : 'text-ink hover:bg-gold-tint')}
+          className={cn('min-h-9 rounded-md px-2.5 text-sm leading-none font-semibold transition-colors sm:px-3', lang === l.code ? 'bg-ink text-paper' : 'text-ink hover:bg-gold-tint')}
         >
           {compact ? (
             <>
@@ -50,42 +51,62 @@ export function LanguageSwitch({ className, compact = false }: { className?: str
   )
 }
 
-const BACKDROPS = ['from-[#f6ead0] to-[#ecd9a3]', 'from-[#efe3ea] to-[#e3cbd3]', 'from-[#e6eee6] to-[#cfe0d4]', 'from-[#f3e6dc] to-[#ecc9b4]', 'from-[#e7e9f3] to-[#cfd5ea]']
+/* Soft colour mixes shown if the stand-in picture cannot load. Made-up colours, not from any photograph. */
+const BLURS: [string, string, string][] = [
+  ['#d8c7a4', '#3a2c22', '#b98a6a'],
+  ['#c9d2c4', '#2f2622', '#c49a7c'],
+  ['#d9c3bd', '#3b2a26', '#b9876b'],
+  ['#c8cbd6', '#2a2422', '#c19577'],
+  ['#e0d3b1', '#40302a', '#b58464'],
+]
+
+/**
+ * The blur shown in place of a picture. It is a tiny stock portrait (24 x 30 pixels, see
+ * src/photos.ts) blurred again, so it reads as "a photo is here" without showing anyone.
+ * It is never made from the member's own photo.
+ */
+function StandIn({ p }: { p: Profile }) {
+  const [failed, setFailed] = useState(false)
+  const pool = standIns[p.gender === 'female' ? 'female' : 'male']
+  const [back, hair, skin] = BLURS[hashOf(p.id) % BLURS.length]
+  return (
+    <>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full scale-125 blur-[9px]" style={{ background: back }} aria-hidden="true">
+        <ellipse cx="50" cy="40" rx="21" ry="24" fill={hair} />
+        <ellipse cx="50" cy="44" rx="14" ry="17" fill={skin} />
+        <path d="M8 106 C8 76 28 66 50 66 C72 66 92 76 92 106 Z" fill={p.gender === 'female' ? '#8c4a52' : '#4a5568'} />
+      </svg>
+      {!failed && <img src={pool[hashOf(p.id) % pool.length]} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} data-stand-in className="absolute inset-0 h-full w-full scale-[1.35] object-cover blur-[7px]" />}
+    </>
+  )
+}
 
 /**
  * The picture for an ad, filling whatever box it is put in.
  *
- * open    the member's photo (or, for sample ads, a stand-in face)
- * locked  a blurred stand-in. It is NEVER the real photo with a blur on top: the real file is
- *         not put on the page at all until the viewer has been approved.
- * none    the first letter of the name on a plain plate
+ * open    the member's own photo. A sample ad has no photo file, so it shows the blur.
+ * locked  the blur with a lock. The real file is not put on the page at all until the viewer
+ *         has been approved.
+ * none    a plain tile that says there is no photo
  */
 export function ProfilePicture({ p, className, label = true }: { p: Profile; className?: string; label?: boolean }) {
   const { t } = useT()
   const access = useAccess(p)
-  const tone = BACKDROPS[hashOf(p.id) % BACKDROPS.length]
-  const generic = p.gender === 'female' ? 'woman' : 'man'
   if (access.photo === 'none') {
-    const letter = p.hideName && !access.own && !access.staff ? '' : p.name.trim().charAt(0).toUpperCase()
     return (
-      <div className={cn('relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-paper to-champagne', className)}>
-        <span className="flex aspect-square w-[46%] max-w-28 items-center justify-center rounded-full border border-gold-light bg-paper/80">
-          {letter ? <span className="display foil text-[clamp(1.4rem,6cqw,2.6rem)] !leading-none">{letter}</span> : <UserRound className="h-1/2 w-1/2 text-gold" strokeWidth={1.25} aria-hidden="true" />}
-        </span>
-        {label && <span className="absolute inset-x-2 bottom-2 truncate text-center text-xs font-medium text-ink-soft">{t('photo.none')}</span>}
+      <div className={cn('relative flex flex-col items-center justify-center gap-2 overflow-hidden bg-champagne text-[#8a93a1]', className)}>
+        <CameraOff className="h-[26%] max-h-10 min-h-4 w-[26%] max-w-10 min-w-4" strokeWidth={1.5} aria-hidden="true" />
+        {label && <span className="px-2 text-center text-xs">{t('photo.none')}</span>}
       </div>
     )
   }
   if (access.photo === 'open') {
     return (
-      <div className={cn('relative overflow-hidden bg-gradient-to-b', tone, className)}>
-        {p.photo ? (
-          <img src={p.photo} alt="" className="zoom h-full w-full object-cover" />
-        ) : (
-          <img src={i3dUrl(p.avatar ?? generic)} alt="" loading="lazy" className="zoom absolute inset-x-0 bottom-[2%] mx-auto h-[90%] w-[82%] object-contain object-bottom drop-shadow-[0_10px_14px_rgba(70,44,6,0.18)]" />
-        )}
+      <div className={cn('relative overflow-hidden bg-champagne', className)}>
+        {p.photo ? <img src={p.photo} alt="" className="zoom absolute inset-0 h-full w-full object-cover" /> : <StandIn p={p} />}
+        {label && !p.photo && !(access.own || access.staff) && <span className="tag absolute bottom-2 left-2 bg-paper/95 text-ink-soft">{t('card.sample')}</span>}
         {label && (access.own || access.staff) && p.photoPrivacy !== 'public' && (
-          <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-paper/90 px-2 py-1 text-xs font-semibold text-ink">
+          <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-md bg-paper/95 px-2 py-1 text-xs font-semibold text-ink">
             <Lock className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
             <span className="truncate">{t('photo.privateToOthers')}</span>
           </span>
@@ -94,13 +115,18 @@ export function ProfilePicture({ p, className, label = true }: { p: Profile; cla
     )
   }
   return (
-    <div className={cn('relative overflow-hidden bg-gradient-to-b', tone, className)} data-photo-locked>
-      <img src={i3dUrl(generic)} alt="" loading="lazy" className="absolute inset-x-0 bottom-0 mx-auto h-[94%] w-[88%] scale-110 object-contain object-bottom opacity-90 blur-[14px] saturate-[.85]" />
-      <span className="absolute inset-0 bg-gradient-to-t from-ink/25 to-transparent" aria-hidden="true" />
-      {label && (
-        <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-paper/92 px-2.5 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-soft)]">
-          {access.photo === 'pending' ? <Hourglass className="h-3.5 w-3.5 flex-none text-gold-deep" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 flex-none text-wine" aria-hidden="true" />}
+    <div className={cn('relative overflow-hidden bg-champagne', className)} data-photo-locked>
+      <StandIn p={p} />
+      {label ? (
+        <span className="absolute top-1/2 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 rounded-full bg-wine px-3.5 py-1.5 text-[0.8125rem] font-semibold text-white shadow-[var(--shadow-lift)]">
+          {access.photo === 'pending' ? <Hourglass className="h-3.5 w-3.5 flex-none" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 flex-none" aria-hidden="true" />}
           <span className="truncate">{access.photo === 'pending' ? t('lock.waiting') : t('photo.locked')}</span>
+        </span>
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <span className="flex h-[38%] max-h-8 min-h-4 w-[38%] max-w-8 min-w-4 items-center justify-center rounded-full bg-paper/90">
+            <Lock className="h-1/2 w-1/2 text-ink" />
+          </span>
         </span>
       )}
     </div>
@@ -108,14 +134,14 @@ export function ProfilePicture({ p, className, label = true }: { p: Profile; cla
 }
 
 const AVATAR_SIZES = {
-  sm: 'w-12 h-14 rounded-xl',
-  md: 'w-[4.5rem] h-[5.25rem] rounded-2xl',
+  sm: 'w-12 h-12 rounded-full',
+  md: 'w-[4.25rem] h-[4.25rem] rounded-full',
 }
 
 /** A small framed picture, for lists and tables */
 export function Avatar({ p, size = 'md', className }: { p: Profile; size?: keyof typeof AVATAR_SIZES; className?: string }) {
   return (
-    <span className={cn('block flex-none overflow-hidden border border-gold-light [container-type:inline-size]', AVATAR_SIZES[size], className)}>
+    <span className={cn('block flex-none overflow-hidden [container-type:inline-size]', AVATAR_SIZES[size], className)}>
       <ProfilePicture p={p} label={false} className="h-full w-full" />
     </span>
   )
@@ -180,7 +206,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             'seg min-h-10 min-w-0 flex-1 rounded-xl px-1.5 text-sm leading-tight font-semibold transition-colors',
-            value === o.value ? 'bg-wine text-paper shadow-[0_8px_16px_-10px_rgba(122,28,46,0.9)]' : 'text-ink hover:bg-gold-tint',
+            value === o.value ? 'bg-wine text-white' : 'text-ink hover:bg-gold-tint',
           )}
         >
           {o.label}
@@ -324,8 +350,8 @@ export function Toasts() {
         <div
           key={item.id}
           className={cn(
-            'anim-sheet pointer-events-auto flex max-w-md items-start gap-2.5 rounded-2xl py-2.5 pr-2 pl-4 text-[0.9375rem] font-medium text-paper shadow-[0_18px_30px_-18px_rgba(43,31,26,0.8)]',
-            item.kind === 'error' ? 'bg-kumkum' : 'bg-wine-deep',
+            'anim-sheet pointer-events-auto flex max-w-md items-start gap-2.5 rounded-2xl py-2.5 pr-2 pl-4 text-[0.9375rem] font-medium text-paper shadow-[var(--shadow-lift)]',
+            item.kind === 'error' ? 'bg-kumkum' : 'bg-ink',
           )}
         >
           {item.kind === 'error' ? <CircleAlert className="mt-0.5 h-5 w-5 flex-none" aria-hidden="true" /> : <CircleCheck className="mt-0.5 h-5 w-5 flex-none text-gold-light" aria-hidden="true" />}
@@ -341,9 +367,8 @@ export function Toasts() {
 
 export function EmptyState({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
-    <div className="card border-dashed border-gold px-6 py-12 text-center">
-      <Divider className="mb-4" />
-      <h2 className="display text-3xl">{title}</h2>
+    <div className="card px-6 py-12 text-center">
+      <h2 className="display text-3xl text-ink">{title}</h2>
       {text && <p className="mx-auto mt-2 max-w-md text-ink-soft">{text}</p>}
       {children && <div className="mt-6 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>
@@ -355,7 +380,7 @@ export function Pagination({ page, pages, onChange }: { page: number; pages: num
   if (pages <= 1) return null
   const shown = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages))
   const list = [...shown].sort((a, b) => a - b)
-  const cell = 'inline-flex h-11 min-w-11 items-center justify-center rounded-full border px-2 text-[0.9375rem] font-semibold tabular-nums transition-colors'
+  const cell = 'inline-flex h-11 min-w-11 items-center justify-center rounded-lg border px-2 text-[0.9375rem] font-medium tabular-nums transition-colors'
   return (
     <nav aria-label={t('search.pages')} className="mt-10 flex flex-wrap items-center justify-center gap-2">
       <button type="button" disabled={page === 1} onClick={() => onChange(page - 1)} className={cn(cell, 'border-gold bg-paper text-gold-deep hover:bg-gold-tint disabled:opacity-40')} aria-label={t('common.previous')}>
@@ -381,15 +406,31 @@ export function Pagination({ page, pages, onChange }: { page: number; pages: num
   )
 }
 
-/** Page heading used by the inner pages */
-export function PageHead({ title, lead, children }: { title: string; lead?: string; children?: ReactNode }) {
+/**
+ * Page heading used by the inner pages. With `photo` it becomes a wide photographic strip with
+ * the title on it; without, a plain white band.
+ */
+export function PageHead({ title, lead, children, photo }: { title: string; lead?: string; children?: ReactNode; photo?: string }) {
+  if (photo)
+    return (
+      <header className="relative isolate overflow-hidden bg-[#272c38] text-white">
+        <Photo src={photo} eager className="!absolute inset-0 -z-10 !bg-none" imgClassName="object-[50%_30%]" />
+        <span className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(20,24,33,0.82),rgba(20,24,33,0.5)_55%,rgba(20,24,33,0.25))]" aria-hidden="true" />
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-12 sm:py-16">
+          <div className="max-w-2xl">
+            <h1 className="display text-4xl sm:text-5xl">{title}</h1>
+            {lead && <p className="mt-3 text-lg text-white/90">{lead}</p>}
+          </div>
+          {children}
+        </div>
+      </header>
+    )
   return (
-    <header className="border-b border-line">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-9 sm:py-12">
+    <header className="border-b border-line bg-paper">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-8 sm:py-10">
         <div className="max-w-2xl">
-          <h1 className="display foil text-4xl sm:text-5xl">{title}</h1>
-          <Divider align="left" className="mt-3" />
-          {lead && <p className="mt-3 text-lg text-ink-soft">{lead}</p>}
+          <h1 className="display text-4xl sm:text-5xl">{title}</h1>
+          {lead && <p className="mt-2 text-lg text-ink-soft">{lead}</p>}
         </div>
         {children}
       </div>
@@ -397,13 +438,12 @@ export function PageHead({ title, lead, children }: { title: string; lead?: stri
   )
 }
 
-/** Centred heading with a lotus rule, used for the sections of the home page */
-export function SectionHead({ title, lead, className }: { title: string; lead?: string; className?: string }) {
+/** Section heading for the home page */
+export function SectionHead({ title, lead, className, align = 'left' }: { title: string; lead?: string; className?: string; align?: 'center' | 'left' }) {
   return (
-    <div className={cn('mx-auto max-w-2xl text-center', className)}>
-      <h2 className="display foil text-4xl sm:text-5xl">{title}</h2>
-      <Divider className="mt-3" />
-      {lead && <p className="mt-4 text-lg text-ink-soft">{lead}</p>}
+    <div className={cn('max-w-2xl', align === 'center' && 'mx-auto text-center', className)}>
+      <h2 className="display text-[1.75rem] sm:text-4xl">{title}</h2>
+      {lead && <p className="mt-2 text-lg text-ink-soft">{lead}</p>}
     </div>
   )
 }

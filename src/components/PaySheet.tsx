@@ -13,7 +13,7 @@ import { api, attempt } from '../api'
 import { toast, useCurrentUser, useSettings } from '../store/useStore'
 import { site } from '../site.config'
 import { formatRupees, resizeImage, whatsappNumber } from '../lib/utils'
-import { I3d } from './I3d'
+import { LineIcon } from './LineIcon'
 import { Modal } from './ui'
 
 export function PaySheet({ purpose, ad, onClose }: { purpose: PayPurpose; ad: Profile; onClose: () => void }) {
@@ -55,7 +55,7 @@ export function PaySheet({ purpose, ad, onClose }: { purpose: PayPurpose; ad: Pr
     return (
       <Modal title={t('pay.sentTitle')} onClose={onClose}>
         <div className="text-center">
-          <I3d name="hourglass" className="mx-auto h-20 w-20" float />
+          <LineIcon name="hourglass" className="mx-auto h-20 w-20" />
           <p className="mt-4 text-lg">{t('pay.sentText')}</p>
           <p className="mt-2 text-ink-soft">{t('pay.sentNext')}</p>
           <button type="button" onClick={onClose} className="btn btn-primary mt-6 w-full">
@@ -69,7 +69,7 @@ export function PaySheet({ purpose, ad, onClose }: { purpose: PayPurpose; ad: Pr
   return (
     <Modal title={t(`pay.title.${purpose}`, { id: ad.id })} onClose={onClose} wide>
       <div className="flex items-center gap-4 rounded-2xl bg-gold-tint p-4">
-        <I3d name="money-bag" className="h-14 w-14 flex-none" />
+        <LineIcon name="money-bag" className="h-14 w-14 flex-none" />
         <div>
           <p className="text-sm text-ink-soft">{t('pay.amount')}</p>
           <p className="display text-4xl !leading-none">{formatRupees(amount)}</p>

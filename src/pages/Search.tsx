@@ -7,10 +7,11 @@ import { site } from '../site.config'
 import { AGE_MAX, AGE_MIN, HEIGHT_MAX, HEIGHT_MIN } from '../data/options'
 import { toast, usePublicProfiles, useStore } from '../store/useStore'
 import { DEFAULT_FILTERS, LIST_GROUP, LIST_PARAMS, applyFilters, countActive, filtersToParams, parseFilters, sortProfiles, type ListFilterKey } from '../lib/filters'
-import { cn, feetInches } from '../lib/utils'
+import { ageOf, cn, feetInches } from '../lib/utils'
+import { photos } from '../photos'
 import { AdCard, ListAd } from '../components/AdCard'
 import { FilterPanel } from '../components/FilterPanel'
-import { EmptyState, Field, Modal, Pagination } from '../components/ui'
+import { EmptyState, Field, Modal, PageHead, Pagination, ProfilePicture } from '../components/ui'
 
 const SORTS: SortKey[] = ['newest', 'match', 'ageAsc', 'ageDesc', 'heightAsc', 'heightDesc', 'oldest']
 
@@ -81,8 +82,33 @@ export default function Search() {
     toast(t('search.saved'))
   }
 
+  const featured = all.filter((p) => p.featured && (!filters.gender || p.gender === filters.gender)).slice(0, 6)
+  const genderTab = (on: boolean) => cn('-mb-px min-h-11 border-b-[3px] px-1 font-semibold whitespace-nowrap transition-colors sm:px-5', on ? 'border-wine text-wine' : 'border-transparent text-ink hover:text-wine')
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 lg:grid lg:grid-cols-[19.5rem_1fr] lg:gap-7">
+    <>
+    <PageHead title={t('search.heading')} lead={t('home.newestLead')} photo={photos.banner.search} />
+    {featured.length > 0 && (
+      <section className="border-b border-line bg-paper" aria-label={t('search.featured')}>
+        <div className="mx-auto max-w-6xl px-4 py-6">
+          <h2 className="text-lg font-bold text-wine">{t('search.featured')}</h2>
+          <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {featured.map((p, i) => (
+              <li key={p.id} className={cn('card relative flex flex-col items-center p-3 text-center', i >= 3 && 'max-sm:hidden')} data-featured>
+                <span className="block h-16 w-16 flex-none overflow-hidden rounded-full [container-type:inline-size] sm:h-[4.5rem] sm:w-[4.5rem]">
+                  <ProfilePicture p={p} label={false} className="h-full w-full" />
+                </span>
+                <Link to={`/ad/${p.id}`} className="mt-2 text-sm font-semibold after:absolute after:inset-0 hover:text-wine">
+                  {p.id}
+                </Link>
+                <span className="text-sm text-ink-soft">{t('ad.ageYears', { n: ageOf(p.dob) })}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+    <div className="mx-auto max-w-6xl px-4 py-6 lg:grid lg:grid-cols-[19.5rem_minmax(0,1fr)] lg:gap-7">
       <aside className="hidden lg:block" aria-label={t('filter.title')}>
         <div className="card sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto px-4 pb-2">
           <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between border-b border-line bg-paper px-4 py-3">
@@ -98,8 +124,21 @@ export default function Search() {
       </aside>
 
       <div ref={topRef} className="min-w-0 scroll-mt-20">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h1 className="display foil text-4xl sm:text-5xl">{title}</h1>
+        <div className="flex gap-2 overflow-x-auto border-b border-line sm:gap-4" role="group" aria-label={t('search.heading')}>
+          {(
+            [
+              ['', t('filter.everyone')],
+              ['female', t('tab.brides')],
+              ['male', t('tab.grooms')],
+            ] as const
+          ).map(([value, text]) => (
+            <button key={value} type="button" aria-pressed={filters.gender === value} onClick={() => update({ gender: value })} className={genderTab(filters.gender === value)} data-gender-tab={value || 'all'}>
+              {text}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 className="display text-2xl sm:text-3xl">{title}</h2>
           <p className="text-ink-soft" aria-live="polite">
             {t('search.count', { n: results.length })}
           </p>
@@ -202,7 +241,7 @@ export default function Search() {
               ))}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
               {shown.map((p) => (
                 <AdCard key={p.id} p={p} />
               ))}
@@ -255,5 +294,6 @@ export default function Search() {
         </Modal>
       )}
     </div>
+    </>
   )
 }

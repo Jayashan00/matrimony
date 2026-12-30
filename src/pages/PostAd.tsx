@@ -144,6 +144,10 @@ export default function PostAd() {
     setStep(index)
     setReached((r) => Math.max(r, index))
     requestAnimationFrame(() => {
+      // If the person has already moved into a box on the new step, leave them there:
+      // taking the cursor away now would lose what they are typing.
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.matches('input, select, textarea')) return
       headingRef.current?.focus()
       headingRef.current?.scrollIntoView({ block: 'start' })
     })
@@ -247,7 +251,7 @@ export default function PostAd() {
       {rows
         .filter(([, v]) => v !== '' && v !== undefined && v !== null)
         .map(([label, value]) => (
-          <div key={label} className="grid grid-cols-[minmax(7rem,40%)_1fr] gap-3 border-b border-line py-2 text-[0.9375rem] last:border-b-0">
+          <div key={label} className="grid grid-cols-[minmax(7rem,40%)_minmax(0,1fr)] gap-3 border-b border-line py-2 text-[0.9375rem] last:border-b-0">
             <dt className="text-ink-soft">{label}</dt>
             <dd className="font-medium break-words">{value}</dd>
           </div>
@@ -269,7 +273,7 @@ export default function PostAd() {
         </p>
       )}
 
-      <div className="mt-6 lg:grid lg:grid-cols-[15.5rem_1fr] lg:items-start lg:gap-8">
+      <div className="mt-6 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <nav aria-label={t('post.steps')} className="lg:sticky lg:top-20">
           <p className="mb-2 flex items-center justify-between text-sm font-semibold lg:hidden">
             <span>{t('post.stepOf', { n: step + 1, total: STEPS.length })}</span>

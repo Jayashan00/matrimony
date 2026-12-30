@@ -6,7 +6,6 @@ import { site } from '../site.config'
 import { toast, useCurrentUser, useStore } from '../store/useStore'
 import { isStaff } from '../lib/policy'
 import { cn } from '../lib/utils'
-import { Flourish, Mandala } from './art'
 import { NoticeBell } from './NoticeBell'
 import { LanguageSwitch, Logo, Toasts } from './ui'
 
@@ -27,13 +26,13 @@ function Header() {
 
   const link = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'relative py-2 text-[0.9688rem] font-medium whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-gold after:transition-transform after:duration-300',
-      isActive ? 'text-wine after:scale-x-100' : 'text-ink hover:text-wine after:scale-x-0 hover:after:scale-x-100',
+      'relative py-2 text-[0.9688rem] font-medium whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-bottom-[1.05rem] after:h-0.5 after:bg-wine',
+      isActive ? 'text-wine after:block' : 'text-ink hover:text-wine after:hidden',
     )
 
   return (
-    <header className={cn('no-print sticky top-0 z-40 transition-[background-color,box-shadow] duration-300', scrolled ? 'bg-ivory/92 shadow-[0_10px_30px_-22px_rgba(110,76,14,0.7)] backdrop-blur-md' : 'bg-transparent')}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-wine focus:px-4 focus:py-2 focus:text-paper">
+    <header className={cn('no-print sticky top-0 z-40 border-b border-line bg-paper transition-shadow duration-300', scrolled && 'shadow-[0_6px_18px_-14px_rgba(16,24,40,0.45)]')}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-wine focus:px-4 focus:py-2 focus:text-paper">
         {t('nav.skip')}
       </a>
       <div className="mx-auto flex h-[4.5rem] max-w-[1184px] items-center gap-2 px-4 sm:gap-3 xl:gap-4">
@@ -56,7 +55,7 @@ function Header() {
             <Heart className="h-5 w-5" aria-hidden="true" />
             {shortlistCount > 0 && <span className="tag bg-wine text-paper tabular-nums">{shortlistCount}</span>}
           </Link>
-          <Link to={user ? '/account' : '/sign-in'} className="btn btn-outline btn-sm hidden whitespace-nowrap lg:inline-flex">
+          <Link to={user ? '/account' : '/sign-in'} className="btn btn-sm hidden border-[#cfd4da] bg-paper whitespace-nowrap text-ink hover:border-ink lg:inline-flex">
             <UserRound className="h-4.5 w-4.5" aria-hidden="true" />
             <span className={cn('max-w-28 truncate', user && 'hdr-optional', staff && 'hidden xl:inline')}>{user ? user.name : t('nav.signIn')}</span>
           </Link>
@@ -66,13 +65,12 @@ function Header() {
               <span className="hidden sm:inline">{user?.role === 'super' ? t('nav.super') : t('nav.admin')}</span>
             </Link>
           ) : (
-            <Link to="/post" className="btn btn-gold btn-sm hidden whitespace-nowrap lg:inline-flex">
+            <Link to="/post" className="btn btn-primary btn-sm hidden whitespace-nowrap lg:inline-flex">
               {t('nav.post')}
             </Link>
           )}
         </div>
       </div>
-      <div className={cn('h-px bg-gradient-to-r from-transparent via-gold to-transparent transition-opacity', scrolled ? 'opacity-70' : 'opacity-0')} />
     </header>
   )
 }
@@ -83,9 +81,9 @@ function MobileNav() {
   const shortlistCount = useStore((s) => s.shortlist.length)
   const staff = isStaff(user?.role)
   const item = ({ isActive }: { isActive: boolean }) =>
-    cn('relative flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-start gap-1 px-0.5 pt-2.5 pb-1.5 text-[0.6875rem] leading-none font-semibold', isActive ? 'text-wine' : 'text-ink-soft')
+    cn('relative flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-start gap-1 px-0.5 pt-2.5 pb-1.5 text-[0.6875rem] leading-none font-medium', isActive ? 'text-wine' : 'text-ink-soft')
   return (
-    <nav aria-label={t('nav.main')} className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-gold-light bg-paper/96 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_-22px_rgba(110,76,14,0.8)] backdrop-blur-md lg:hidden">
+    <nav aria-label={t('nav.main')} className="no-print fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-paper/97 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
       <NavLink to="/" end className={item}>
         <House className="h-5 w-5" aria-hidden="true" />
         <span className="max-w-full truncate">{t('nav.home')}</span>
@@ -95,7 +93,7 @@ function MobileNav() {
         <span className="max-w-full truncate">{t('nav.searchShort')}</span>
       </NavLink>
       <NavLink to="/post" className={item}>
-        <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full border-4 border-paper bg-[linear-gradient(120deg,#d9b65e,#f0dc9f_48%,#cba448)] text-[#3a2a08] shadow-[0_10px_18px_-8px_rgba(143,107,23,0.9)]">
+        <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full border-4 border-paper bg-wine text-white shadow-[var(--shadow-lift)]">
           <Plus className="h-6 w-6" aria-hidden="true" />
         </span>
         <span className="max-w-full truncate">{t('nav.postShort')}</span>
@@ -133,7 +131,7 @@ function CompareBar() {
   if (!compare.length || pathname === '/compare') return null
   return (
     <div className="no-print fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 px-3 lg:bottom-5">
-      <div className="anim-sheet mx-auto flex max-w-md items-center gap-3 rounded-full bg-wine-deep py-2 pr-2 pl-5 text-paper shadow-[0_18px_30px_-16px_rgba(43,31,26,0.9)]">
+      <div className="anim-sheet mx-auto flex max-w-md items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-5 text-paper shadow-[var(--shadow-lift)]">
         <Scale className="h-5 w-5 flex-none text-gold-light" aria-hidden="true" />
         <span className="flex-1 text-[0.9375rem] font-medium">{t('compare.bar', { n: compare.length })}</span>
         <Link to="/compare" className="btn btn-gold btn-sm">
@@ -177,24 +175,22 @@ function Footer() {
       ],
     },
   ]
+  const soft = 'text-[#aab2c0]'
   return (
-    <footer className="no-print relative mt-20 overflow-hidden bg-[linear-gradient(170deg,#4a0f1b,#2c0910)] pb-24 text-[#f3e6d2] lg:pb-0">
-      <Mandala className="pointer-events-none absolute -top-40 -right-40 h-[30rem] w-[30rem] text-gold opacity-15" />
-      <Flourish className="pointer-events-none absolute bottom-6 left-4 hidden h-28 w-28 text-gold opacity-40 sm:block" />
-      <div className="h-1 bg-[image:var(--foil)]" />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <footer className="no-print mt-20 bg-[#1b202b] pb-24 text-[#e8ebf0] lg:pb-0">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div>
           <Logo light />
-          <p className="mt-4 max-w-xs text-[0.9375rem] text-[#e6d3bd]">{t('footer.blurb')}</p>
+          <p className={cn('mt-4 max-w-xs text-[0.9375rem]', soft)}>{t('footer.blurb')}</p>
           <LanguageSwitch className="mt-5" />
         </div>
         {cols.map((col) => (
           <nav key={col.title} aria-label={col.title}>
-            <h2 className="display text-xl text-gold-light">{col.title}</h2>
+            <h2 className="text-[0.9375rem] font-semibold text-white">{col.title}</h2>
             <ul className="mt-3 space-y-1">
               {col.links.map(([to, label]) => (
                 <li key={to}>
-                  <Link to={to} className="inline-block py-1 text-[0.9375rem] text-[#e6d3bd] underline-offset-4 transition-colors hover:text-gold-light hover:underline">
+                  <Link to={to} className={cn('inline-block py-1 text-[0.9375rem] underline-offset-4 transition-colors hover:text-white hover:underline', soft)}>
                     {label}
                   </Link>
                 </li>
@@ -203,22 +199,22 @@ function Footer() {
           </nav>
         ))}
       </div>
-      <div className="relative border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-sm text-[#d9c3ab]">
+      <div className="border-t border-white/10">
+        <div className={cn('mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-sm', soft)}>
           <p>
             © {new Date().getFullYear()} {brand}. {t('footer.rights')}
           </p>
           <p className="flex flex-wrap gap-x-5 gap-y-1">
-            <Link to="/terms" className="hover:text-gold-light hover:underline">
+            <Link to="/terms" className="hover:text-white hover:underline">
               {t('footer.terms')}
             </Link>
-            <Link to="/privacy" className="hover:text-gold-light hover:underline">
+            <Link to="/privacy" className="hover:text-white hover:underline">
               {t('footer.privacy')}
             </Link>
             <span>{site.contact.address[lang]}</span>
           </p>
         </div>
-        {site.demo && <p className="mx-auto max-w-6xl px-4 pb-6 text-sm text-[#c9b199]">{t('footer.sampleNote')}</p>}
+        {site.demo && <p className="mx-auto max-w-6xl px-4 pb-6 text-sm text-[#8d96a5]">{t('footer.sampleNote')}</p>}
       </div>
     </footer>
   )

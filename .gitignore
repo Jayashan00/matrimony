@@ -4,3 +4,7 @@ dist
 .DS_Store
 *.local
 npm-debug.log*
+
+# editor settings
+.idea/
+.vscode/

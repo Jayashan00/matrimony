@@ -10,7 +10,7 @@ import { matchScore } from '../lib/match'
 import { ageOf, cn, formatDate, formatRupees, heightLabel, whatsappNumber } from '../lib/utils'
 import { AdCard, AdTags, ShortlistButton, useAdActions } from '../components/AdCard'
 import { EmptyState, Field, Modal, ProfilePicture } from '../components/ui'
-import { I3d } from '../components/I3d'
+import { LineIcon } from '../components/LineIcon'
 import { PaySheet } from '../components/PaySheet'
 import { StatusChip } from '../components/status'
 
@@ -23,14 +23,19 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Rows({ rows }: { rows: [string, ReactNode][] }) {
+/**
+ * Label and value pairs. A value can be anything a person typed (an address with no spaces, a long
+ * email), so it is always allowed to break inside the box. `stack` puts the label above the value,
+ * for the narrow side panel.
+ */
+function Rows({ rows, stack = false }: { rows: [string, ReactNode][]; stack?: boolean }) {
   const filled = rows.filter(([, value]) => value !== '' && value !== null && value !== undefined)
   return (
     <dl>
       {filled.map(([label, value]) => (
-        <div key={label} className="grid grid-cols-[minmax(7.5rem,38%)_1fr] gap-4 border-b border-line py-2.5 last:border-b-0">
-          <dt className="text-ink-soft">{label}</dt>
-          <dd className="font-medium break-words">{value}</dd>
+        <div key={label} className={cn('border-b border-line py-2.5 last:border-b-0', !stack && 'grid grid-cols-[minmax(6.5rem,36%)_minmax(0,1fr)] gap-4')}>
+          <dt className={cn('text-ink-soft', stack && 'text-sm')}>{label}</dt>
+          <dd className="min-w-0 font-medium [overflow-wrap:anywhere]">{value}</dd>
         </div>
       ))}
     </dl>
@@ -106,8 +111,8 @@ function ReportModal({ p, onClose }: { p: Profile; onClose: () => void }) {
 
 function LockedRow({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-b-0">
-      <span className="text-ink-soft">{label}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line py-2.5 last:border-b-0">
+      <span className="min-w-0 text-ink-soft">{label}</span>
       <span className="flex items-center gap-2 font-medium whitespace-nowrap text-ink-soft select-none" aria-hidden="true">
         <span className="text-sm tracking-[0.12em]">●●● ●●● ●●●●</span>
         <Lock className="h-4 w-4 flex-none text-wine" />
@@ -130,6 +135,7 @@ function ContactDetails({ p }: { p: Profile }) {
   return (
     <>
       <Rows
+        stack
         rows={[
           [t('field.contactPerson'), p.contact.person || opt('postedBy', p.postedBy)],
           [
@@ -137,9 +143,9 @@ function ContactDetails({ p }: { p: Profile }) {
             p.sample ? (
               p.contact.phone
             ) : (
-              <a href={`tel:${p.contact.phone.replace(/\s/g, '')}`} className="link inline-flex items-center gap-1.5">
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                {p.contact.phone}
+              <a href={`tel:${p.contact.phone.replace(/\s/g, '')}`} className="link flex items-start gap-1.5">
+                <Phone className="mt-[0.3em] h-4 w-4 flex-none" aria-hidden="true" />
+                <span className="min-w-0">{p.contact.phone}</span>
               </a>
             ),
           ],
@@ -147,9 +153,9 @@ function ContactDetails({ p }: { p: Profile }) {
           [
             t('field.email'),
             p.contact.email ? (
-              <a href={`mailto:${p.contact.email}`} className="link inline-flex items-center gap-1.5">
-                <Mail className="h-4 w-4" aria-hidden="true" />
-                {p.contact.email}
+              <a href={`mailto:${p.contact.email}`} className="link flex items-start gap-1.5">
+                <Mail className="mt-[0.3em] h-4 w-4 flex-none" aria-hidden="true" />
+                <span className="min-w-0">{p.contact.email}</span>
               </a>
             ) : (
               ''
@@ -274,7 +280,7 @@ function JoinWall({ p }: { p: Profile }) {
         <p className="mt-1 text-lg text-ink-soft">{adLocation(p, opt)}</p>
         <p className="mt-2 text-lg">{adHeadline(p, t)}.</p>
         <div className="mx-auto mt-6 max-w-md rounded-2xl bg-gold-tint p-5">
-          <I3d name="locked-key" className="mx-auto h-14 w-14" />
+          <LineIcon name="locked-key" className="mx-auto h-14 w-14" />
           <p className="display mt-2 text-2xl">{t('wall.title')}</p>
           <p className="mt-1 text-ink-soft">{t('wall.text')}</p>
           <Link to={`/sign-in?mode=register&next=${next}`} className="btn btn-primary mt-4 w-full">
@@ -388,7 +394,7 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
         </p>
       )}
 
-      <div className="mt-3 lg:grid lg:grid-cols-[1fr_21.5rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+      <div className="mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_21.5rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
         <div className={cn('card p-5 sm:p-6 lg:col-start-1', p.featured && 'card-featured')}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="relative inline-block font-semibold text-ink-soft tabular-nums">
@@ -399,11 +405,11 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
             </span>
           </div>
           <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:gap-6">
-            <div className="arch-ring w-40 flex-none self-start sm:w-48">
-              <ProfilePicture p={p} className="arch aspect-[4/5]" />
+            <div data-ad-photo className="w-40 flex-none self-start overflow-hidden rounded-xl [container-type:inline-size] sm:w-52">
+              <ProfilePicture p={p} className="aspect-[4/5]" />
             </div>
             <div className="min-w-0">
-              <h1 className="display text-4xl break-words sm:text-5xl">{title}</h1>
+              <h1 className="display text-3xl [overflow-wrap:anywhere] sm:text-4xl">{title}</h1>
               <p className="mt-1 text-lg text-ink-soft">{adLocation(p, opt)}</p>
               <p className="mt-3 text-lg">{adHeadline(p, t)}.</p>
               {score !== null && <p className="tag mt-3 bg-gold-tint text-[0.875rem] text-gold-deep">{t('match.withPrefs', { n: score })}</p>}
@@ -433,7 +439,7 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
           </dl>
         </div>
 
-        <aside className="mt-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <aside id="contact" className="mt-4 scroll-mt-24 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
           <div className="card no-print border-line p-5">
             {own ? (
               <>
@@ -469,9 +475,9 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
               <ContactPanel p={p} access={access} onRequest={() => needSignIn(() => setModal('interest'))} onPay={(purpose) => needSignIn(() => setPay(purpose))} />
             )}
 
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
-              <ShortlistButton p={p} actions={actions} className="!min-h-11" />
-              <button type="button" onClick={actions.onCompare} aria-pressed={actions.comparing} className={cn('btn btn-sm !min-h-11', actions.comparing ? 'border-wine bg-wine text-paper' : 'btn-outline')}>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+              <ShortlistButton p={p} actions={actions} className="!min-h-11 flex-auto whitespace-nowrap" />
+              <button type="button" onClick={actions.onCompare} aria-pressed={actions.comparing} className={cn('btn btn-sm !min-h-11 flex-auto whitespace-nowrap', actions.comparing ? 'border-wine bg-wine text-paper' : 'btn-outline')}>
                 <Scale className="h-4 w-4" aria-hidden="true" />
                 {actions.comparing ? t('compare.added') : t('compare.tick')}
               </button>

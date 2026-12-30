@@ -14,7 +14,7 @@ import { api, attempt, chatUsage } from '../api'
 import { toast, useCurrentUser, useStore } from '../store/useStore'
 import { adTitle } from '../lib/adText'
 import { ageOf, cn, formatDate, isPhone, whatsappNumber } from '../lib/utils'
-import { I3d } from '../components/I3d'
+import { LineIcon } from '../components/LineIcon'
 import { StateChip } from '../components/status'
 import { Avatar, EmptyState, Field, Modal, PageHead } from '../components/ui'
 
@@ -79,7 +79,7 @@ function RequestLists() {
             const theirAd = firstAdOf(r.fromUserId)
             return (
               <li key={r.id} className="card flex flex-wrap items-start gap-4 p-4" data-request={r.status}>
-                {theirAd ? <Avatar p={theirAd} size="sm" /> : <I3d name="love-letter" className="h-12 w-12 flex-none" />}
+                {theirAd ? <Avatar p={theirAd} size="sm" /> : <LineIcon name="love-letter" className="h-12 w-12 flex-none" />}
                 <div className="min-w-0 flex-1 basis-56">
                   <PersonLine person={person} ad={theirAd} />
                   <p className="mt-1 text-sm text-ink-soft">
@@ -261,7 +261,7 @@ function Thread({ request }: { request: ChatRequest }) {
         </header>
 
         <p className="flex items-start gap-2.5 border-b border-line px-4 py-3 text-sm text-ink-soft">
-          <I3d name="shield" className="h-6 w-6 flex-none" />
+          <LineIcon name="shield" bare className="h-5 w-5 flex-none" />
           {t('chat.conduct')}
         </p>
 

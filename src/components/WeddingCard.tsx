@@ -1,51 +1,43 @@
 /**
  * THE PULL-OUT WEDDING CARD
  * -------------------------
- * A slider invitation: the sleeve on top, the invitation sliding out from under it.
- * Each couple comes from the "Married couples" list the office keeps in the admin panel.
+ * A slider invitation in ivory and gold: the cover on top, the invitation sliding out from
+ * under it with a burst of gold flecks. Each couple comes from the "Married couples" list the
+ * office keeps in the admin panel.
  *
- * With the couple's own photo: the sleeve shows the photo in a gold arch.
- * Without one: a 3D bride waits on the sleeve and the groom slides in beside her as the card opens.
+ * The cover shows the couple's own photo when the office has uploaded one. Until then it shows
+ * a wedding detail (hands, flowers) in which nobody can be recognised, so a stranger is never
+ * shown as the couple.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Lang, Story } from '../types'
 import { useT } from '../i18n'
+import { photos } from '../photos'
 import { useStore } from '../store/useStore'
-import { cn, formatDate, hashOf } from '../lib/utils'
-import { Flourish, Heart, Lotus, Mandala } from './art'
-import { I3d, i3dUrl } from './I3d'
+import { cn, formatDate } from '../lib/utils'
+import { Heart, Rings } from './art'
 import { prefersReducedMotion, useInView, useTilt } from './motion'
 
-const SPARKS = [
-  [-9, -5, 0],
-  [-6, -8, 1],
-  [-3, -6, 2],
-  [0, -9, 0],
-  [3, -6, 3],
-  [6, -8, 1],
-  [9, -5, 2],
-  [-11, -2, 3],
-  [11, -2, 0],
-  [-1, -11, 2],
-]
-
-const TONES = ['', '-dark', '-light']
 export const storyNames = (story: Story, lang: Lang): [string, string] => story.names?.[lang] ?? [story.bride, story.groom]
+/** First letters of the two names, e.g. "K & N" */
+const initials = (story: Story, lang: Lang) =>
+  storyNames(story, lang)
+    .map((n) => [...n.trim()][0] ?? '')
+    .join(' & ')
 
-/** A small round picture of the couple: their photo, or the 3D bride and groom */
+/** A small round picture of the couple: their photo, or their two initials */
 export function StoryFace({ story, className }: { story: Story; className?: string }) {
   const [failed, setFailed] = useState(false)
-  const tone = TONES[hashOf(story.id) % TONES.length]
+  const lang = useStore((s) => s.lang)
   return (
-    <span className={cn('relative block flex-none overflow-hidden rounded-full border-2 border-gold-light bg-gradient-to-b from-paper to-champagne', className)}>
+    <span className={cn('relative flex flex-none items-center justify-center overflow-hidden rounded-full bg-[#f6ecd0] [container-type:inline-size]', className)}>
       {story.photo && !failed ? (
         <img src={story.photo} alt="" onError={() => setFailed(true)} className="h-full w-full object-cover" />
       ) : (
-        <>
-          <img src={i3dUrl(`bride${tone}`)} alt="" className="absolute bottom-0 left-[4%] h-[82%]" />
-          <img src={i3dUrl(`groom${tone}`)} alt="" className="absolute right-[4%] bottom-0 h-[82%]" />
-        </>
+        <span className="text-[26cqw] leading-none font-semibold whitespace-nowrap text-[#8a6a1f]" aria-hidden="true">
+          {initials(story, lang)}
+        </span>
       )}
     </span>
   )
@@ -90,8 +82,8 @@ export function WeddingCard() {
   if (!stories.length) return null
   const story = stories[Math.min(index, stories.length - 1)]
   const [bride, groom] = storyNames(story, lang)
-  const tone = TONES[hashOf(story.id) % TONES.length]
-  const photo = story.photo && story.photo !== badPhoto ? story.photo : ''
+  const own = story.photo && story.photo !== badPhoto ? story.photo : ''
+  const photo = own || photos.cards[index % photos.cards.length]
 
   return (
     <div>
@@ -102,30 +94,27 @@ export function WeddingCard() {
 
             {/* the invitation */}
             <div className="wc-inner">
-              <Flourish className="absolute top-[1.1em] right-[1.1em] h-[4.2em] w-[4.2em] rotate-90 text-gold opacity-80" />
-              <Flourish className="absolute right-[1.1em] bottom-[1.1em] h-[4.2em] w-[4.2em] rotate-180 text-gold opacity-80" />
               <div className="absolute inset-0 flex flex-col items-center justify-center px-[2em] pt-[3.4em] pb-[1em] text-center lg:pt-[1em] lg:pl-[3.6em]">
-                <p className="display text-[1.7em] text-wine">{t('card.blessing')}</p>
-                <Lotus className="my-[0.35em] h-[1.25em] w-[2em] text-gold" />
-                <p className={cn('foil !leading-tight', lang === 'en' ? 'script text-[2.9em]' : 'display text-[2.2em]')}>
-                  {bride}
-                  <Heart className="mx-[0.3em] inline h-[0.36em] w-[0.4em] text-wine" />
-                  {groom}
+                <p className="text-[1.05em] text-[#8a6a1f]">{t('card.blessing')}</p>
+                <p className="display wc-foil mt-[0.2em] text-[2.3em] !leading-tight">
+                  {bride} <span className="text-[0.7em]">&amp;</span> {groom}
                 </p>
-                <p className="mt-[0.5em] text-[0.9em] text-ink-soft">{t('card.marriedOn')}</p>
-                <p className="display text-[1.4em]">{formatDate(story.date, lang)}</p>
-                <p className="text-[0.95em] text-ink-soft">{opt('district', story.district)}</p>
-                <p className="mt-[0.7em] text-[0.82em] font-medium text-gold-deep">{t('card.metHere', { brand })}</p>
+                <span className="my-[0.7em] flex items-center gap-[0.6em] text-[#c59a3b]" aria-hidden="true">
+                  <span className="block h-px w-[3em] bg-current" />
+                  <Heart className="h-[0.8em] w-[0.8em]" />
+                  <span className="block h-px w-[3em] bg-current" />
+                </span>
+                <p className="text-[0.9em] text-[#6b5a3a]">{t('card.marriedOn')}</p>
+                <p className="text-[1.3em] font-semibold text-[#3a2f1c]">{formatDate(story.date, lang)}</p>
+                <p className="text-[0.95em] text-[#6b5a3a]">{opt('district', story.district)}</p>
+                <p className="mt-[0.7em] text-[0.82em] text-[#8a6a1f]">{t('card.metHere', { brand })}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(!open)}
                 aria-expanded={open}
                 aria-label={open ? t('card.close') : t('card.pull')}
-                className={cn(
-                  'wc-tab flex h-[3.4em] w-[3.4em] items-center justify-center rounded-full border-[0.2em] border-paper bg-[image:var(--foil)] text-[#3a2a08] shadow-[0_0.6em_1.2em_-0.5em_rgba(70,44,6,0.9)]',
-                  !open && 'anim-pulse',
-                )}
+                className={cn('wc-tab flex h-[3.4em] w-[3.4em] items-center justify-center rounded-full border-[0.2em] border-[#fffaf0] bg-[image:var(--foil)] text-[#3a2a08] shadow-[0_0.5em_1em_-0.4em_rgba(90,60,10,0.7)]', !open && 'anim-pulse')}
               >
                 <span className={cn('transition-transform duration-500', open && 'rotate-180')}>
                   <ArrowDown className="h-[1.4em] w-[1.4em] lg:hidden" aria-hidden="true" />
@@ -134,34 +123,34 @@ export function WeddingCard() {
               </button>
             </div>
 
-            {/* the sleeve */}
+            {/* the cover */}
             <div className="wc-sleeve cursor-pointer" onClick={() => setOpen(!open)}>
-              <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
-                <Mandala className="anim-spin-slow absolute top-[-34%] left-1/2 w-[92%] -translate-x-1/2 text-gold opacity-25" />
-                <Flourish className="absolute top-[0.9em] right-[0.9em] h-[3.6em] w-[3.6em] rotate-90 text-gold opacity-70" />
-                <Flourish className="absolute bottom-[0.9em] left-[0.9em] h-[3.6em] w-[3.6em] -rotate-90 text-gold opacity-70" />
-                {photo ? (
-                  <div className="arch-ring absolute top-[7%] bottom-[7%] left-1/2 aspect-[4/5] -translate-x-1/2">
-                    <img src={photo} alt="" onError={() => setBadPhoto(photo)} className="wc-photo arch h-full w-full object-cover" />
-                  </div>
-                ) : (
-                  <>
-                    <div className="arch absolute bottom-[9%] left-1/2 h-[76%] w-[50%] -translate-x-1/2 border-[0.28em] border-gold-light bg-gradient-to-b from-paper to-[#f0dfb5] shadow-[inset_0_0_2em_rgba(201,162,74,0.35)]" />
-                    <img src={i3dUrl(`bride${tone}`)} alt="" className="wc-bride absolute bottom-[10%] left-[27%] w-[26%] drop-shadow-[0_0.5em_0.6em_rgba(70,44,6,0.3)]" />
-                    <img src={i3dUrl(`groom${tone}`)} alt="" className="wc-groom absolute bottom-[10%] left-[47%] w-[26%] drop-shadow-[0_0.5em_0.6em_rgba(70,44,6,0.3)]" />
-                    <I3d name="diya" className="anim-flicker absolute bottom-[9%] left-[8%] w-[11%]" />
-                    <I3d name="bouquet" className="absolute right-[8%] bottom-[9%] w-[12%]" />
-                  </>
-                )}
-                <div className="wc-hearts absolute" style={{ left: '46.5%', top: photo ? '2%' : '9%', width: '7%' }}>
-                  <Heart className="anim-float block w-full text-wine" />
+              <div className="absolute inset-0 grid grid-cols-[42%_minmax(0,1fr)] items-center gap-[1.4em] px-[2em]">
+                <div className="wc-arch arch relative aspect-[4/5] w-full">
+                  <Rings className="absolute top-1/2 left-1/2 w-[46%] -translate-x-1/2 -translate-y-1/2 text-[#c59a3b]" />
+                  {photo !== badPhoto && <img key={photo} src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBadPhoto(photo)} className="wc-photo absolute inset-0 h-full w-full object-cover" data-own-photo={own ? 'yes' : 'no'} />}
                 </div>
-                {SPARKS.map(([x, y, d], i) => (
-                  <span key={i} className="wc-spark" style={{ left: '49%', top: '26%', '--sx': `${x}em`, '--sy': `${y}em`, animationDelay: `${1.25 + d * 0.09}s` } as CSSProperties} />
-                ))}
+                <div className="min-w-0 text-center">
+                  <p className="text-[1em] text-[#8a6a1f]">{t('card.blessing')}</p>
+                  <p className="display wc-foil mt-[0.15em] text-[3.1em] !leading-none whitespace-nowrap">{initials(story, lang)}</p>
+                  <span className="mx-auto mt-[0.9em] block h-px w-[4em] bg-[#c59a3b]" aria-hidden="true" />
+                  <p className="mt-[0.7em] text-[0.95em] text-[#6b5a3a]">{formatDate(story.date, lang)}</p>
+                </div>
               </div>
-              {story.sample && <span className="tag absolute top-[1.1em] left-[1.1em] bg-paper/90 text-[0.78em] text-ink-soft">{t('card.sample')}</span>}
+              {story.sample && <span className="tag absolute top-[1.2em] right-[1.2em] bg-[#f3e7c4] text-[0.78em] text-[#6b5a3a]">{t('card.sample')}</span>}
             </div>
+
+            {/* gold flecks and hearts as the invitation comes out */}
+            <span className="wc-sparks" aria-hidden="true">
+              {Array.from({ length: 14 }, (_, i) => (
+                <i key={i} style={{ '--a': `${i * 25.7}deg`, '--r': `${9 + (i % 4) * 2.2}em`, '--t': `${(i % 5) * 0.06}s` } as CSSProperties} />
+              ))}
+            </span>
+            <span className="wc-hearts" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <Heart key={i} style={{ left: `${30 + i * 20}%`, '--t': `${0.5 + i * 0.35}s`, '--dx': `${(i - 1) * 1.6}em` } as CSSProperties} />
+              ))}
+            </span>
           </div>
         </div>
       </div>
@@ -177,7 +166,7 @@ export function WeddingCard() {
             aria-pressed={i === index}
             aria-label={storyNames(s, lang).join(' · ')}
             onClick={() => show(i)}
-            className={cn('rounded-full border-2 p-1 transition-all duration-300', i === index ? 'scale-110 border-gold bg-paper shadow-[var(--shadow-soft)]' : 'border-transparent opacity-60 hover:opacity-100')}
+            className={cn('rounded-full border-2 p-0.5 transition-colors', i === index ? 'border-[#c59a3b]' : 'border-transparent opacity-70 hover:opacity-100')}
           >
             <StoryFace story={s} className="h-11 w-11 sm:h-14 sm:w-14" />
           </button>

@@ -4,6 +4,7 @@ import { useT } from '../i18n'
 import { site } from '../site.config'
 import { whatsappNumber } from '../lib/utils'
 import { Field, PageHead } from '../components/ui'
+import { photos } from '../photos'
 
 export default function ContactPage() {
   const { t, lang, brand } = useT()
@@ -21,7 +22,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <PageHead title={t('contact.title')} lead={t('contact.lead')} />
+      <PageHead title={t('contact.title')} lead={t('contact.lead')} photo={photos.banner.contact} />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-2">
         <ul className="card self-start">
           <li className="flex gap-4 border-b border-line p-5">

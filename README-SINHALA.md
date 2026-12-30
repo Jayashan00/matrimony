@@ -49,28 +49,35 @@ npm run preview
 
 ඔබේ repository එක දැනටමත් තිබේ: `https://github.com/Jayashan00/matrimony`
 
-**අලුත් version එක යැවීමට** (PowerShell හි commands එකින් එක run කරන්න):
+**අලුත් version එක යැවීමට** (PowerShell හි `D:\mangala-frontend` folder එක තුළ, commands එකින් එක run කරන්න):
 
-1. ඔබේ පරිගණකයේ `D:\mangala-frontend` folder එකේ `.git` folder එක **හැර** අනෙක් සියල්ල මකන්න.
-2. අලුත් zip එකේ ඇති ගොනු සියල්ල එම folder එකට copy කරන්න.
-3. එම folder එකේ:
+1. පැරණි ගොනු ඉවත් කරන්න. මෙය වැදගත් ය: අලුත් version එකේ **නැති** පැරණි ගොනු ඉතිරි වුවහොත් build එක අසාර්ථක වේ.
+
+```powershell
+git rm -r -q .
+```
+
+   මෙයින් මැකෙන්නේ git හි ඇති පැරණි ගොනු පමණි (`.git` සහ `node_modules` එලෙසම තිබේ; අවශ්‍ය වුවහොත් git history එකෙන් නැවත ගත හැකිය).
+
+2. අලුත් zip එක extract කර, එහි `mangala-frontend` folder එක **ඇතුළේ** ඇති සියලු ගොනු `D:\mangala-frontend` වෙත copy කරන්න.
+3. ඉන්පසු:
 
 ```powershell
 npm install
 npm run build
 git add -A
-git commit -m "v3: admin panel, payments, chat, Excel"
+git commit -m "v5: photo design"
 git push
 ```
 
-Push වූ විගස Vercel එය ස්වයංක්‍රීයව deploy කරයි.
+`npm run build` දෝෂයක් නැතිව අවසන් වූ පසුව පමණක් `git push` කරන්න. Push වූ විගස Vercel එය ස්වයංක්‍රීයව deploy කරයි.
 
 **අලුත් repository එකකට නම්:**
 
 ```powershell
 git init
 git add .
-git commit -m "Matrimony frontend v3"
+git commit -m "Matrimony frontend"
 git branch -M main
 git remote add origin https://github.com/YOUR-USERNAME/REPO-NAME.git
 git push -u origin main
@@ -208,8 +215,10 @@ Client ගේ සැබෑ Excel ගොනුව ලැබුණු පසු �
 | --- | --- |
 | පාඨ (සිංහල / English / தமிழ்) | `src/i18n/si.ts`, `en.ts`, `ta.ts` |
 | කවුරුන්ට කුමක් කළ හැකිද | `src/lib/policy.ts` |
-| Logo එක, මල් සැරසිලි | `src/components/art.tsx` |
-| 3D icons | `public/i3d/` (Microsoft Fluent Emoji, MIT licence) |
+| Logo එක, මුදු සලකුණ | `src/components/art.tsx` |
+| Icons (රේඛා icons, Lucide, ISC licence) | `src/components/LineIcon.tsx` |
+| වර්ණ, අකුරු, බොත්තම්, කාඩ්පත් | `src/index.css` (ඉහළම ඇති `@theme` කොටස) |
+| අලංකාර ඡායාරූප (Pexels වෙතින් නොමිලේ ලබාගත් ශ්‍රී ලාංකික මංගල ඡායාරූප) | `src/photos.ts` (ගෞරව සටහන්: `docs/PHOTOS.md`); පළමු තිරයේ සහ "අපගේ පොරොන්දුව" ඡායාරූප Admin > Settings හිදීද මාරු කළ හැක |
 | මංගල කාඩ්පත | `src/components/WeddingCard.tsx` |
 
 ---
@@ -238,4 +247,6 @@ Backend එක සම්බන්ධ කිරීමට: `docs/API.md` හි en
 | Vercel හි page එක refresh කළ විට 404 | `vercel.json` ගොනුව push වී ඇත්දැයි බලන්න |
 | පැරණි දත්ත පෙනේ | `super` ලෙස පිවිස "Reset to the sample data" ඔබන්න, නැතහොත් browser එකේ site data මකන්න |
 | Excel ගොනුව කියවන්නේ නැත | එය `.xlsx` ලෙස save කර නැවත උත්සාහ කරන්න (`.xls` පැරණි ආකෘතිය කියවන්නේ නැත) |
+| Build දෝෂයේ zip එකේ නැති ගොනුවක නමක් තිබේ (උදා: `src/data/stories.ts`) | පැරණි ගොනුවක් ඉතිරි වී ඇත. 3 වන කොටසේ පියවර 1 සිට නැවත කරන්න |
+| ඡායාරූප වෙනුවට අළු පැහැති කොටු පෙනේ | Pexels වෙතින් ඡායාරූප load වී නැත (අන්තර්ජාලය හෝ ad-blocker පරීක්ෂා කරන්න). ස්ථිර විසඳුම: ඔබේම ඡායාරූප `public/photos` හි තබා `src/photos.ts` හි path වෙනස් කරන්න |
 | `git push` rejected | `git pull origin main --allow-unrelated-histories` කර නැවත `git push` කරන්න |

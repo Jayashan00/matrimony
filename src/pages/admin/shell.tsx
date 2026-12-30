@@ -10,7 +10,7 @@ import { useT, type TKey } from '../../i18n'
 import { useCurrentUser, useStore } from '../../store/useStore'
 import { can, type Permission } from '../../lib/policy'
 import { cn } from '../../lib/utils'
-import { I3d, type I3dName } from '../../components/I3d'
+import { LineIcon, type IconName } from '../../components/LineIcon'
 
 /** What is waiting for the office right now */
 export function useWaiting() {
@@ -31,7 +31,7 @@ export function useWaiting() {
   }, [payments, ads, requests, reports, user])
 }
 
-const NAV: { to: string; key: string; icon: I3dName; permission: Permission; count?: 'payments' | 'ads' | 'requests' | 'reports' }[] = [
+const NAV: { to: string; key: string; icon: IconName; permission: Permission; count?: 'payments' | 'ads' | 'requests' | 'reports' }[] = [
   { to: '/admin', key: 'home', icon: 'bar-chart', permission: 'admin.open' },
   { to: '/admin/payments', key: 'payments', icon: 'receipt', permission: 'payments.review', count: 'payments' },
   { to: '/admin/ads', key: 'ads', icon: 'memo', permission: 'ads.manage', count: 'ads' },
@@ -55,12 +55,12 @@ export function AdminShell({ title, lead, actions, children, permission = 'admin
   if (!can(user.role, permission)) return <Navigate to={can(user.role, 'admin.open') ? '/admin' : '/account'} replace />
 
   return (
-    <div className="mx-auto max-w-[1184px] px-4 py-6 lg:grid lg:grid-cols-[14.5rem_1fr] lg:items-start lg:gap-8">
+    <div className="mx-auto max-w-[1184px] px-4 py-6 lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       <aside className="no-print lg:sticky lg:top-24">
-        <div className="mb-3 hidden rounded-2xl bg-wine p-4 text-paper lg:block">
-          <p className="text-sm text-gold-light">{t(`role.${user.role}`)}</p>
-          <p className="display truncate text-xl">{user.name}</p>
-          {branch && <p className="truncate text-sm opacity-80">{branch.name}</p>}
+        <div className="mb-3 hidden rounded-2xl border border-line bg-paper p-4 lg:block">
+          <p className="text-sm text-gold-deep">{t(`role.${user.role}`)}</p>
+          <p className="truncate text-lg font-medium">{user.name}</p>
+          {branch && <p className="truncate text-sm text-ink-soft">{branch.name}</p>}
         </div>
         <nav aria-label={t('nav.admin')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 lg:pb-0">
           {NAV.filter((n) => can(user.role, n.permission)).map((n) => {
@@ -77,9 +77,9 @@ export function AdminShell({ title, lead, actions, children, permission = 'admin
                   )
                 }
               >
-                <I3d name={n.icon} className="h-7 w-7 flex-none" />
+                <LineIcon name={n.icon} bare className="h-5 w-5 flex-none" />
                 <span className="lg:min-w-0 lg:flex-1 lg:truncate">{t(`admin.nav.${n.key}` as TKey)}</span>
-                {count > 0 && <span className="rounded-full bg-kumkum px-2 text-sm font-bold text-paper tabular-nums">{count}</span>}
+                {count > 0 && <span className="rounded-full bg-kumkum px-2 text-sm font-semibold text-paper tabular-nums">{count}</span>}
               </NavLink>
             )
           })}
@@ -99,10 +99,10 @@ export function AdminShell({ title, lead, actions, children, permission = 'admin
   )
 }
 
-export function Stat({ icon, label, value, tone }: { icon: I3dName; label: string; value: ReactNode; tone?: 'alert' }) {
+export function Stat({ icon, label, value, tone }: { icon: IconName; label: string; value: ReactNode; tone?: 'alert' }) {
   return (
     <div className={cn('card flex items-center gap-3 p-4', tone === 'alert' && 'border-gold bg-gold-tint')}>
-      <I3d name={icon} className="h-11 w-11 flex-none" />
+      <LineIcon name={icon} className="h-11 w-11 flex-none" />
       <div className="min-w-0">
         <p className="display text-[1.65rem] !leading-none whitespace-nowrap tabular-nums">{value}</p>
         <p className="mt-1 text-sm text-ink-soft">{label}</p>
@@ -111,10 +111,10 @@ export function Stat({ icon, label, value, tone }: { icon: I3dName; label: strin
   )
 }
 
-export function Empty({ icon, text }: { icon: I3dName; text: string }) {
+export function Empty({ icon, text }: { icon: IconName; text: string }) {
   return (
     <div className="card p-8 text-center">
-      <I3d name={icon} className="mx-auto h-16 w-16" />
+      <LineIcon name={icon} className="mx-auto h-16 w-16" />
       <p className="mt-3 text-ink-soft">{text}</p>
     </div>
   )
