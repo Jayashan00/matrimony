@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { useT } from '../i18n'
 import { PageHead } from '../components/ui'
 
-const QUESTIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const
+const QUESTIONS = [1, 2, 3, 4, 9, 5, 6, 7, 8] as const
 const TIPS = [1, 2, 3, 4, 5, 6] as const
 
 export default function Help() {

@@ -791,6 +791,22 @@ html:lang(ta) .seg {
 .wc-bride {
   transition: transform 1.5s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
+/* A real couple photo starts a little soft and close, then settles as the card opens */
+.wc-photo {
+  transform: scale(1.12);
+  filter: saturate(0.85) brightness(0.96);
+  transition:
+    transform 1.8s cubic-bezier(0.3, 0.7, 0.2, 1),
+    filter 1.8s ease;
+}
+.wc.is-open .wc-photo {
+  transform: none;
+  filter: none;
+}
+.i3d {
+  object-fit: contain;
+  filter: drop-shadow(0 0.35em 0.45em rgba(70, 44, 6, 0.16));
+}
 .wc-hearts {
   opacity: 0;
   transform: scale(0.4);
@@ -888,5 +904,12 @@ html:lang(ta) .seg {
   .reveal {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Tamil words are long: on narrower desktops the header drops its least-needed items so nothing is cut off */
+@media (max-width: 1439px) {
+  html:lang(ta) .hdr-optional {
+    display: none !important;
   }
 }

@@ -4,8 +4,10 @@ import { ArrowLeft, Camera, Check, Pencil, Trash2 } from 'lucide-react'
 import type { Education, Ethnicity, Gana, Gender, Habit, Lang, MaritalStatus, PostedBy, ProfileDraft, Religion, YesNoUnknown } from '../types'
 import { useT, type TKey } from '../i18n'
 import { HEIGHT_MAX, HEIGHT_MIN, keysOf } from '../data/options'
-import { toast, useCurrentUser, useStore } from '../store/useStore'
-import { ageOf, cn, heightLabel, isEmail, isPhone, range, resizeImage } from '../lib/utils'
+import { api, attempt } from '../api'
+import { toast, useCurrentUser, useSettings, useStore } from '../store/useStore'
+import { isStaff } from '../lib/policy'
+import { ageOf, cn, formatRupees, heightLabel, isEmail, isPhone, range, resizeImage } from '../lib/utils'
 import { Field, Segmented } from '../components/ui'
 import { CheckGroup, OptSelect, Stepper } from '../components/form'
 
@@ -51,17 +53,22 @@ export default function PostAd() {
   const existing = useStore((s) => (id ? s.ads.find((a) => a.id === id) : undefined))
   const savedDraft = useStore((s) => s.draft)
   const setDraft = useStore((s) => s.setDraft)
-  const saveAd = useStore((s) => s.saveAd)
+  const settings = useSettings()
+  const branches = useStore((s) => s.branches)
+  /** Staff adding an ad for a walk-in client, or editing an ad that belongs to someone else */
+  const office = isStaff(user?.role) && (id ? existing?.ownerId !== user?.id : true)
+  const [branchId, setBranchId] = useState(existing?.branchId ?? user?.branchId ?? branches[0]?.id ?? '')
+  const [received, setReceived] = useState(String(settings.fees.post))
   const prefs = useStore((s) => s.prefs)
   const setPrefs = useStore((s) => s.setPrefs)
 
   const initial = useMemo<ProfileDraft>(() => {
-    const base = emptyForm(user?.name === 'Demo' ? '' : (user?.name ?? ''))
+    const base = emptyForm(office ? '' : (user?.name ?? ''))
     if (existing) {
       const { id: _id, ownerId: _o, createdAt: _c, updatedAt: _u, verified: _v, featured: _f, sample: _s, status: _st, ...rest } = existing
       return { ...base, ...rest, family: { ...base.family, ...rest.family }, horoscope: { ...base.horoscope, ...rest.horoscope }, partner: { ...base.partner, ...rest.partner }, contact: { ...base.contact, ...rest.contact } }
     }
-    if (savedDraft) return { ...base, ...savedDraft, family: { ...base.family, ...savedDraft.family }, horoscope: { ...base.horoscope, ...savedDraft.horoscope }, partner: { ...base.partner, ...savedDraft.partner }, contact: { ...base.contact, ...savedDraft.contact } }
+    if (savedDraft && !office) return { ...base, ...savedDraft, family: { ...base.family, ...savedDraft.family }, horoscope: { ...base.horoscope, ...savedDraft.horoscope }, partner: { ...base.partner, ...savedDraft.partner }, contact: { ...base.contact, ...savedDraft.contact } }
     return base
   }, [id])
 
@@ -70,7 +77,7 @@ export default function PostAd() {
   const [reached, setReached] = useState(existing ? STEPS.length - 1 : 0)
   const [errors, setErrors] = useState<Errors>({})
   const [agree, setAgree] = useState(Boolean(existing))
-  const [restored, setRestored] = useState(Boolean(!existing && savedDraft))
+  const [restored, setRestored] = useState(Boolean(!existing && savedDraft && !office))
   const [photoBusy, setPhotoBusy] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -79,11 +86,11 @@ export default function PostAd() {
   const dirty = useRef(false)
   const published = useRef(false)
   useEffect(() => {
-    if (existing || !dirty.current || published.current) return
+    if (existing || office || !dirty.current || published.current) return
     setDraft(form)
   }, [form, existing, setDraft])
 
-  if (id && (!existing || existing.ownerId !== user?.id)) return <Navigate to="/account" replace />
+  if (id && (!existing || (existing.ownerId !== user?.id && !isStaff(user?.role)))) return <Navigate to="/account" replace />
 
   const change = (update: (f: ProfileDraft) => ProfileDraft) => {
     dirty.current = true
@@ -189,20 +196,28 @@ export default function PostAd() {
         whatsapp: form.contact.whatsapp?.trim() || undefined,
         email: form.contact.email?.trim() || undefined,
         bestTime: form.contact.bestTime?.trim() || undefined,
+        address: form.contact.address?.trim() || undefined,
       },
     }
+    const result = attempt(() => api.ads.submit(clean, id, office ? { branchId, received: id ? 0 : Number(received) || 0 } : undefined))
+    if (!result.ok) return toast(t(`error.${result.code}`), 'error')
     published.current = true
-    const adId = saveAd(clean, id)
+    const { id: adId, status } = result.value
+    if (!office) setDraft(null)
+    if (office) {
+      toast(id ? t('post.updated', { id: adId }) : t('post.officeAdded', { id: adId }))
+      return navigate(`/admin/ads?q=${adId}`)
+    }
     // The first ad also sets what "Best match" looks for, so matches work straight away
     if (!prefs) setPrefs({ ...clean.partner, seeking: clean.gender === 'female' ? 'male' : 'female', districts: [] })
-    toast(id ? t('post.updated', { id: adId }) : t('post.published', { id: adId }))
-    navigate(`/ad/${adId}`)
+    toast(id ? t('post.updated', { id: adId }) : status === 'pending_payment' ? t('post.submittedPay', { id: adId }) : status === 'pending_review' ? t('post.submittedReview', { id: adId }) : t('post.published', { id: adId }))
+    navigate(id ? `/ad/${adId}` : '/account')
   }
 
   const startAgain = () => {
     dirty.current = false
     setDraft(null)
-    setForm(emptyForm(user?.name === 'Demo' ? '' : (user?.name ?? '')))
+    setForm(emptyForm(user?.name ?? ''))
     setRestored(false)
     setReached(0)
     setStep(0)
@@ -242,7 +257,7 @@ export default function PostAd() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-      <h1 className="display foil text-4xl sm:text-5xl">{id ? t('post.editTitle', { id }) : t('post.title')}</h1>
+      <h1 className="display foil text-4xl sm:text-5xl">{id ? t('post.editTitle', { id }) : office ? t('post.officeTitle') : t('post.title')}</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">{t('post.lead')}</p>
 
       {restored && (
@@ -382,9 +397,11 @@ export default function PostAd() {
               <Field label={t('field.motherTongue')} htmlFor="f-motherTongue" error={errors.motherTongue}>
                 <OptSelect id="f-motherTongue" group="motherTongue" value={form.motherTongue} onChange={(v) => set({ motherTongue: v as Lang })} invalid={Boolean(errors.motherTongue)} />
               </Field>
-              <Field label={t('field.caste')} htmlFor="f-caste" optional hint={t('post.casteHint')}>
-                <input id="f-caste" className="input" value={form.caste ?? ''} onChange={(e) => set({ caste: e.target.value })} maxLength={40} />
-              </Field>
+              {settings.showCaste && (
+                <Field label={t('field.caste')} htmlFor="f-caste" optional hint={t('post.casteHint')}>
+                  <input id="f-caste" className="input" value={form.caste ?? ''} onChange={(e) => set({ caste: e.target.value })} maxLength={40} />
+                </Field>
+              )}
               <Field label={t('field.country')} htmlFor="f-country">
                 <select id="f-country" className="input" value={form.country} onChange={(e) => set({ country: e.target.value })}>
                   {keysOf('country').map((k) => (
@@ -572,6 +589,9 @@ export default function PostAd() {
                 <Field label={t('field.email')} htmlFor="f-email" optional error={errors.email}>
                   <input id="f-email" type="email" className="input" value={form.contact.email ?? ''} onChange={(e) => setContact({ email: e.target.value })} maxLength={80} autoComplete="email" aria-invalid={Boolean(errors.email) || undefined} />
                 </Field>
+                <Field label={t('field.address')} htmlFor="f-address" optional hint={t('post.addressHint')} className="sm:col-span-2">
+                  <input id="f-address" className="input" value={form.contact.address ?? ''} onChange={(e) => setContact({ address: e.target.value })} maxLength={160} autoComplete="street-address" />
+                </Field>
                 <Field label={t('field.bestTime')} htmlFor="f-bestTime" optional className="sm:col-span-2">
                   <input id="f-bestTime" className="input" value={form.contact.bestTime ?? ''} onChange={(e) => setContact({ bestTime: e.target.value })} maxLength={60} placeholder={t('post.bestTimeExample')} />
                 </Field>
@@ -607,15 +627,27 @@ export default function PostAd() {
                       <input type="radio" name="photoPrivacy" checked={form.photoPrivacy === 'onRequest'} onChange={() => set({ photoPrivacy: 'onRequest' })} />
                       {t('post.photoOnRequest')}
                     </label>
+                    <label className="check">
+                      <input type="radio" name="photoPrivacy" checked={form.photoPrivacy === 'ask'} onChange={() => set({ photoPrivacy: 'ask' })} />
+                      {t('post.photoAsk')}
+                    </label>
                   </fieldset>
                 </div>
               </div>
 
-              <div className="mt-8 border-t border-line pt-5">
-                <label className="check items-start font-medium">
+              <div className="mt-8 rounded-2xl border border-gold-light bg-gold-tint/60 p-4 sm:p-5">
+                <h3 className="display text-2xl">{t('agree.title')}</h3>
+                <ul className="mt-2 grid list-disc gap-1.5 pl-5 text-[0.9375rem]">
+                  <li>{tp('post.agree')}</li>
+                  <li>{t('agree.adult')}</li>
+                  <li>{t('agree.responsible')}</li>
+                  <li>{t('agree.sharing')}</li>
+                  <li>{settings.fees.success > 0 ? t('agree.feesSuccess', { post: formatRupees(settings.fees.post), success: formatRupees(settings.fees.success) }) : t('agree.fees', { post: formatRupees(settings.fees.post) })}</li>
+                </ul>
+                <label className="check mt-3 items-start font-semibold">
                   <input id="f-agree" type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} aria-invalid={Boolean(errors.agree) || undefined} />
                   <span>
-                    {tp('post.agree')}{' '}
+                    {t('agree.tick')}{' '}
                     <Link to="/terms" target="_blank" className="link">
                       {t('footer.terms')}
                     </Link>
@@ -699,7 +731,7 @@ export default function PostAd() {
                       [t('field.phone'), form.contact.phone],
                       [t('field.whatsapp'), form.contact.whatsapp ?? ''],
                       [t('field.email'), form.contact.email ?? ''],
-                      [t('post.photo'), form.photo ? (form.photoPrivacy === 'public' ? t('post.photoPublic') : t('post.photoOnRequest')) : t('post.noPhoto')],
+                      [t('post.photo'), form.photo ? (form.photoPrivacy === 'public' ? t('post.photoPublic') : form.photoPrivacy === 'ask' ? t('post.photoAsk') : t('post.photoOnRequest')) : t('post.noPhoto')],
                     ],
                   ],
                 ] as [StepKey, [string, ReactNode][]][]
@@ -715,7 +747,26 @@ export default function PostAd() {
                   {summary(rows)}
                 </section>
               ))}
-              <p className="text-sm text-ink-soft">{t('post.reviewNote')}</p>
+              {office ? (
+                <div className="grid gap-4 rounded-2xl border border-gold-light bg-gold-tint/60 p-4 sm:grid-cols-2">
+                  <Field label={t('admin.branch')} htmlFor="f-branch">
+                    <select id="f-branch" className="input" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+                      {branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {!id && (
+                    <Field label={t('post.received')} htmlFor="f-received" hint={t('post.receivedHint')}>
+                      <input id="f-received" className="input" inputMode="numeric" value={received} onChange={(e) => setReceived(e.target.value.replace(/\D/g, ''))} maxLength={7} />
+                    </Field>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-ink-soft">{!id && settings.fees.post > 0 ? t('post.nextPay', { amount: formatRupees(settings.fees.post) }) : !id && settings.approveAds ? t('post.nextReview') : t('post.reviewNote')}</p>
+              )}
             </div>
           )}
 
@@ -731,7 +782,7 @@ export default function PostAd() {
             {stepKey === 'review' ? (
               <button type="submit" className="btn btn-primary px-8">
                 <Check className="h-4 w-4" aria-hidden="true" />
-                {id ? t('post.saveChanges') : t('post.publish')}
+                {id ? t('post.saveChanges') : office ? t('post.officeSave') : t('post.submit')}
               </button>
             ) : (
               <button type="submit" className="btn btn-primary px-8">

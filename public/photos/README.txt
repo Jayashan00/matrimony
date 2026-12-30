@@ -1,14 +1,11 @@
-Put real photos here, then name them in src/site.config.ts under "photos".
+PHOTOS
+======
 
-  hero.jpg    the arch at the top of the home page      (tall, about 1000 x 1250 px)
-  about.jpg   the arch beside "Made for Sri Lankan families"  (tall, about 1000 x 1250 px)
+The easiest way: sign in as the admin, open Settings, and upload the two home page photos there.
+Married couples' photos are uploaded under "Married couples". Nothing has to be put in this folder.
 
-Example in src/site.config.ts:
-  photos: { hero: '/photos/hero.jpg', about: '/photos/about.jpg' }
+This folder is only for photos that should ship with the site itself. Put a file here, for example
+hero.jpg, and name it in src/site.config.ts (photos: { hero: '/photos/hero.jpg' }).
 
-A married couple's own photo for the wedding card goes here too, for example
-couple-5.jpg, and is named in src/data/stories.ts (photo: '/photos/couple-5.jpg').
-
-Use only photos you have the right to use (your own, the client's, or free stock
-such as pexels.com). Do not put stock photos of people on profile ads or in the
-"married couples" list: those must be real members who agreed to be shown.
+Use only photos you have the right to use. Do not use stock photos of people as members' profile
+pictures or as "married couples": the people in them are not members.

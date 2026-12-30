@@ -36,11 +36,10 @@ export const site = {
 
   /**
    * PHOTOS
-   * Leave a line empty ('') and the site shows its own drawn artwork there.
-   * To use a real photo, either
-   *   - put the file in the public/photos folder and write '/photos/hero.jpg', or
-   *   - paste a full link, for example a Pexels image address starting https://images.pexels.com/...
-   * Tall photos (about 4:5) of a couple work best. Use only photos you have the right to use.
+   * The matchmaker uploads the two home page photos in Admin > Settings; nothing needs to be typed here.
+   * These two lines only set what a fresh install starts with: leave them empty (''), or write
+   * '/photos/hero.jpg' for a file in public/photos, or a full https link.
+   * Tall photos (about 4:5) work best. Use only photos you have the right to use.
    */
   photos: {
     /** The arch at the top of the home page */
@@ -56,57 +55,38 @@ export const site = {
   newForDays: 7,
 
   /**
-   * true  = the Packages page shows a line saying the prices are examples.
-   * Set to false once the real prices are entered below.
+   * true  = the Fees page and payment screens say the amounts and bank details are examples.
+   * Set to false once the matchmaker has entered the real amounts and bank account in Admin > Settings.
    */
   placeholderPrices: true,
 
   /**
-   * true  = the Terms and Privacy pages show a line saying the text is a general template.
-   * Set to false once the client's own reviewed text is in src/i18n (keys starting terms. and privacy.)
+   * true  = the Terms and Privacy pages and the posting declaration show a line saying the text is a general template.
+   * Set to false once the client's own reviewed text is in src/i18n (keys starting terms., privacy. and agree.)
    */
   legalIsTemplate: true,
 
   /**
-   * Packages page. Prices are PLACEHOLDERS, so set the client's real prices before going live.
-   * price: number in rupees (0 = free)
+   * STARTING VALUES for Admin > Settings and Admin > Branches.
+   * The matchmaker changes all of these from the admin panel; edit here only to change what a fresh install starts with.
+   * Amounts are in rupees and are EXAMPLES.
    */
-  plans: [
-    {
-      id: 'basic',
-      price: 0,
-      days: 30,
-      highlight: false,
-      name: { en: 'Basic', si: 'මූලික', ta: 'அடிப்படை' },
-      features: {
-        en: ['One ad for 30 days', 'One photo', 'Shown in search results', 'Edit or pause any time'],
-        si: ['දින 30ක් සඳහා එක් දැන්වීමක්', 'එක් ඡායාරූපයක්', 'සෙවුම් ප්‍රතිඵලවල පෙන්වයි', 'ඕනෑම වේලාවක සංස්කරණය හෝ නවතා තැබීම'],
-        ta: ['30 நாட்களுக்கு ஒரு விளம்பரம்', 'ஒரு புகைப்படம்', 'தேடல் முடிவுகளில் காட்டப்படும்', 'எப்போது வேண்டுமானாலும் திருத்தலாம், இடைநிறுத்தலாம்'],
-      },
-    },
-    {
-      id: 'standard',
-      price: 1500,
-      days: 60,
-      highlight: true,
-      name: { en: 'Standard', si: 'සම්මත', ta: 'நிலையான' },
-      features: {
-        en: ['One ad for 60 days', 'Phone number check and Verified mark', 'Shown above Basic ads', 'See who sent an interest'],
-        si: ['දින 60ක් සඳහා එක් දැන්වීමක්', 'දුරකථන අංකය පරීක්ෂා කර "තහවුරු කළ" සලකුණ', 'මූලික දැන්වීම්වලට ඉහළින් පෙන්වයි', 'කැමැත්ත දැන්වූ අය බලන්න'],
-        ta: ['60 நாட்களுக்கு ஒரு விளம்பரம்', 'தொலைபேசி இலக்கச் சரிபார்ப்பு, "சரிபார்க்கப்பட்டது" குறி', 'அடிப்படை விளம்பரங்களுக்கு மேலே காட்டப்படும்', 'விருப்பம் தெரிவித்தவர்களைப் பார்க்கலாம்'],
-      },
-    },
-    {
-      id: 'premium',
-      price: 3500,
-      days: 90,
-      highlight: false,
-      name: { en: 'Premium', si: 'විශේෂ', ta: 'சிறப்பு' },
-      features: {
-        en: ['One ad for 90 days', 'Everything in Standard', 'Featured on the home page', 'Help from our team to write the ad'],
-        si: ['දින 90ක් සඳහා එක් දැන්වීමක්', 'සම්මත පැකේජයේ සියල්ල', 'මුල් පිටුවේ විශේෂ දැන්වීමක් ලෙස', 'දැන්වීම ලිවීමට අපේ කණ්ඩායමේ සහාය'],
-        ta: ['90 நாட்களுக்கு ஒரு விளம்பரம்', 'நிலையான பொதியில் உள்ள அனைத்தும்', 'முகப்புப் பக்கத்தில் சிறப்பு விளம்பரம்', 'விளம்பரம் எழுத எங்கள் குழுவின் உதவி'],
-      },
-    },
-  ],
+  defaults: {
+    fees: { post: 2500, contact: 500, photo: 300, success: 0 },
+    adDays: 90,
+    chatLimit: 10,
+    bankAccounts: [{ id: 'bank1', bank: 'Sample Bank', branch: 'Colombo', name: 'ACCOUNT HOLDER NAME', number: '0000 0000 0000' }],
+    branches: [
+      { id: 'br-ho', name: 'Head office', code: 'HO', district: 'colombo', phone: '', active: true },
+      { id: 'br-kdy', name: 'Kandy branch', code: 'KDY', district: 'kandy', phone: '', active: true },
+      { id: 'br-jaf', name: 'Jaffna branch', code: 'JAF', district: 'jaffna', phone: '', active: true },
+    ],
+  },
+
+  /**
+   * DEMONSTRATION SIGN-INS (only while demo is true)
+   * The sign-in page lists these so the client can try every role. They all use this password.
+   * A real backend replaces them; never use them on a live site.
+   */
+  demoPassword: 'demo1234',
 }

@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Copy, Flag, Mail, MessageCircle, Pencil, Phone, Printer, Scale, Send, Share2, ShieldCheck } from 'lucide-react'
-import type { Profile } from '../types'
+import { ArrowLeft, Copy, Eye, Flag, Hourglass, KeyRound, Lock, Mail, MessageCircle, Pencil, Phone, Printer, Scale, Send, Share2, ShieldCheck } from 'lucide-react'
+import type { PayPurpose, Profile } from '../types'
 import { useT } from '../i18n'
-import { toast, useCurrentUser, useProfile, usePublicProfiles, useStore } from '../store/useStore'
+import { api, attempt, useAccess, type Access } from '../api'
+import { toast, useCurrentUser, useProfile, usePublicProfiles, useSettings, useStore } from '../store/useStore'
 import { aboutText, adHeadline, adLocation, adTitle, partnerNotes } from '../lib/adText'
 import { matchScore } from '../lib/match'
-import { ageOf, cn, formatDate, heightLabel, whatsappNumber } from '../lib/utils'
+import { ageOf, cn, formatDate, formatRupees, heightLabel, whatsappNumber } from '../lib/utils'
 import { AdCard, AdTags, ShortlistButton, useAdActions } from '../components/AdCard'
 import { EmptyState, Field, Modal, ProfilePicture } from '../components/ui'
+import { I3d } from '../components/I3d'
+import { PaySheet } from '../components/PaySheet'
+import { StatusChip } from '../components/status'
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -35,13 +39,12 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
 
 function InterestModal({ p, onClose }: { p: Profile; onClose: () => void }) {
   const { t } = useT()
-  const sendInterest = useStore((s) => s.sendInterest)
   const [message, setMessage] = useState(t('interest.default'))
   const quick = [t('interest.quick1'), t('interest.quick2'), t('interest.quick3')]
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    sendInterest(p.id, message)
-    toast(t('interest.sent', { id: p.id }))
+    const result = attempt(() => api.requests.send(p.id, message))
+    toast(result.ok ? t('interest.sent', { id: p.id }) : t(`error.${result.code}`), result.ok ? 'ok' : 'error')
     onClose()
   }
   return (
@@ -69,13 +72,12 @@ function InterestModal({ p, onClose }: { p: Profile; onClose: () => void }) {
 
 function ReportModal({ p, onClose }: { p: Profile; onClose: () => void }) {
   const { t } = useT()
-  const reportAd = useStore((s) => s.reportAd)
   const reasons = ['fake', 'married', 'money', 'offensive', 'other'] as const
   const [reason, setReason] = useState<(typeof reasons)[number]>('fake')
   const [details, setDetails] = useState('')
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    reportAd(p.id, `${reason}: ${details}`)
+    api.ads.report(p.id, `${reason}: ${details}`)
     toast(t('report.sent'))
     onClose()
   }
@@ -102,14 +104,201 @@ function ReportModal({ p, onClose }: { p: Profile; onClose: () => void }) {
   )
 }
 
+function LockedRow({ label }: { label: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-line py-2.5 last:border-b-0">
+      <span className="text-ink-soft">{label}</span>
+      <span className="flex items-center gap-2 font-medium whitespace-nowrap text-ink-soft select-none" aria-hidden="true">
+        <span className="text-sm tracking-[0.12em]">●●● ●●● ●●●●</span>
+        <Lock className="h-4 w-4 flex-none text-wine" />
+      </span>
+    </div>
+  )
+}
+
+function Waiting({ text }: { text: string }) {
+  return (
+    <p className="mt-3 flex items-start gap-2.5 rounded-xl bg-gold-tint p-3 text-[0.9375rem] font-medium text-gold-deep">
+      <Hourglass className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+      {text}
+    </p>
+  )
+}
+
+function ContactDetails({ p }: { p: Profile }) {
+  const { t, opt } = useT()
+  return (
+    <>
+      <Rows
+        rows={[
+          [t('field.contactPerson'), p.contact.person || opt('postedBy', p.postedBy)],
+          [
+            t('field.phone'),
+            p.sample ? (
+              p.contact.phone
+            ) : (
+              <a href={`tel:${p.contact.phone.replace(/\s/g, '')}`} className="link inline-flex items-center gap-1.5">
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                {p.contact.phone}
+              </a>
+            ),
+          ],
+          [t('field.address'), p.contact.address ?? ''],
+          [
+            t('field.email'),
+            p.contact.email ? (
+              <a href={`mailto:${p.contact.email}`} className="link inline-flex items-center gap-1.5">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                {p.contact.email}
+              </a>
+            ) : (
+              ''
+            ),
+          ],
+          [t('field.bestTime'), p.contact.bestTime ?? ''],
+        ]}
+      />
+      {!p.sample && (p.contact.whatsapp || p.contact.phone) && (
+        <a
+          href={`https://wa.me/${whatsappNumber(p.contact.whatsapp || p.contact.phone)}?text=${encodeURIComponent(`${t('ad.no')} ${p.id}`)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="btn btn-outline mt-3 w-full"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          {t('ad.whatsapp')}
+        </a>
+      )}
+      {p.sample && <p className="mt-3 text-sm text-ink-soft">{t('ad.sampleContact')}</p>}
+    </>
+  )
+}
+
+/** What a member sees beside an ad: send a request, and the locked phone, address and photo */
+function ContactPanel({ p, access, onRequest, onPay }: { p: Profile; access: Access; onRequest: () => void; onPay: (purpose: PayPurpose) => void }) {
+  const { t, lang } = useT()
+  const user = useCurrentUser()
+  const settings = useSettings()
+  const request = useStore((s) => s.requests.find((r) => r.fromUserId === user?.id && r.toAdId === p.id))
+  return (
+    <>
+      <h2 className="display text-2xl">{t('ad.contactTitle')}</h2>
+      {request?.status === 'accepted' ? (
+        <div className="mt-3 rounded-xl bg-leaf-tint p-3 text-[0.9375rem]">
+          <p className="font-semibold text-leaf">{t('req.accepted')}</p>
+          {p.ownerId ? (
+            <Link to={`/messages/${request.id}`} className="btn btn-primary mt-2.5 w-full">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              {t('chat.open')}
+            </Link>
+          ) : (
+            <p className="mt-1">{t('req.acceptedOffice')}</p>
+          )}
+        </div>
+      ) : request?.status === 'declined' ? (
+        <p className="mt-3 rounded-xl bg-ivory p-3 text-[0.9375rem] text-ink-soft">{t('req.declined')}</p>
+      ) : request ? (
+        <div className="mt-3 rounded-xl bg-gold-tint p-3 text-[0.9375rem]">
+          <p className="font-semibold text-gold-deep">{t('interest.sentOn', { date: formatDate(request.createdAt, lang) })}</p>
+          <p className="mt-0.5">{p.ownerId ? t('req.waiting') : t('req.waitingOffice')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              api.requests.withdraw(request.id)
+              toast(t('interest.withdrawn'))
+            }}
+            className="link mt-1 text-sm"
+          >
+            {t('interest.withdraw')}
+          </button>
+        </div>
+      ) : (
+        <>
+          <button type="button" onClick={onRequest} className="btn btn-primary mt-4 w-full">
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {t('interest.send')}
+          </button>
+          <p className="mt-2 text-sm text-ink-soft">{t('req.explain', { n: settings.chatLimit })}</p>
+        </>
+      )}
+
+      <div className="mt-4 border-t border-line pt-3">
+        {access.contact === 'open' ? (
+          <ContactDetails p={p} />
+        ) : (
+          <>
+            <LockedRow label={t('field.phone')} />
+            <LockedRow label={t('field.address')} />
+            {access.contact === 'pending' ? (
+              <Waiting text={t('lock.contactPending')} />
+            ) : (
+              <button type="button" onClick={() => onPay('contact')} className="btn btn-gold mt-3 w-full">
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                {t('lock.unlockContact', { amount: formatRupees(settings.fees.contact) })}
+              </button>
+            )}
+          </>
+        )}
+        {access.photo === 'locked' && (
+          <button type="button" onClick={() => onPay('photo')} className="btn btn-outline mt-2.5 w-full">
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            {t('lock.unlockPhoto', { amount: formatRupees(settings.fees.photo) })}
+          </button>
+        )}
+        {access.photo === 'pending' && <Waiting text={t('lock.photoPending')} />}
+        {access.photo === 'ask' && (
+          <p className="mt-3 flex items-start gap-2.5 text-sm text-ink-soft">
+            <Lock className="mt-0.5 h-4 w-4 flex-none text-wine" aria-hidden="true" />
+            {t('lock.photoAsk')}
+          </p>
+        )}
+      </div>
+    </>
+  )
+}
+
+/** Shown to a visitor who has not joined, in place of the full ad */
+function JoinWall({ p }: { p: Profile }) {
+  const { t, opt } = useT()
+  const next = encodeURIComponent(`/ad/${p.id}`)
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-10">
+      <div className="card p-6 text-center sm:p-9">
+        <div className="arch-ring mx-auto w-32">
+          <ProfilePicture p={p} className="arch aspect-[4/5]" label={false} />
+        </div>
+        <p className="mt-4 font-semibold text-ink-soft tabular-nums">
+          {t('ad.no')} {p.id}
+        </p>
+        <h1 className="display mt-1 text-4xl">{adTitle(p, opt)}</h1>
+        <p className="mt-1 text-lg text-ink-soft">{adLocation(p, opt)}</p>
+        <p className="mt-2 text-lg">{adHeadline(p, t)}.</p>
+        <div className="mx-auto mt-6 max-w-md rounded-2xl bg-gold-tint p-5">
+          <I3d name="locked-key" className="mx-auto h-14 w-14" />
+          <p className="display mt-2 text-2xl">{t('wall.title')}</p>
+          <p className="mt-1 text-ink-soft">{t('wall.text')}</p>
+          <Link to={`/sign-in?mode=register&next=${next}`} className="btn btn-primary mt-4 w-full">
+            {t('join.cta')}
+          </Link>
+          <Link to={`/sign-in?next=${next}`} className="btn btn-quiet mt-1.5 w-full">
+            {t('join.haveAccount')}
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function AdDetail() {
   const { id } = useParams()
   const { t } = useT()
   const p = useProfile(id)
   const user = useCurrentUser()
+  const settings = useSettings()
   const own = Boolean(p?.ownerId && p.ownerId === user?.id)
+  const staff = user?.role === 'staff' || user?.role === 'admin' || user?.role === 'super'
 
-  if (!p || (p.status === 'paused' && !own)) {
+  if (!p || (p.status !== 'active' && !own && !staff)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState title={t('ad.missing.title')} text={t('ad.missing.text')}>
@@ -120,6 +309,7 @@ export default function AdDetail() {
       </div>
     )
   }
+  if (!user && !settings.guestsCanOpenAds) return <JoinWall p={p} />
   return <AdView key={p.id} p={p} own={own} />
 }
 
@@ -131,10 +321,11 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
   const all = usePublicProfiles()
   const prefs = useStore((s) => s.prefs)
   const addRecent = useStore((s) => s.addRecent)
-  const interest = useStore((s) => s.interests.find((i) => i.profileId === p.id))
-  const withdrawInterest = useStore((s) => s.withdrawInterest)
+  const access = useAccess(p)
+  const showCaste = useStore((s) => s.settings.showCaste)
+  const branch = useStore((s) => s.branches.find((b) => b.id === p.branchId))
   const [modal, setModal] = useState<'interest' | 'report' | null>(null)
-  const [contactShown, setContactShown] = useState(false)
+  const [pay, setPay] = useState<PayPurpose | null>(null)
 
   useEffect(() => {
     addRecent(p.id)
@@ -190,7 +381,12 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
         {t('ad.back')}
       </button>
 
-      {p.status === 'paused' && <p className="card mt-3 border-gold bg-gold-tint p-3.5 font-medium">{t('ad.pausedNote')}</p>}
+      {p.status !== 'active' && (
+        <p className="card mt-3 flex flex-wrap items-center gap-2.5 border-gold bg-gold-tint p-3.5 font-medium">
+          <StatusChip status={p.status} />
+          {p.status === 'paused' ? t('ad.pausedNote') : t('ad.notLiveNote')}
+        </p>
+      )}
 
       <div className="mt-3 lg:grid lg:grid-cols-[1fr_21.5rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
         <div className={cn('card p-5 sm:p-6 lg:col-start-1', p.featured && 'card-featured')}>
@@ -204,7 +400,7 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
           </div>
           <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:gap-6">
             <div className="arch-ring w-40 flex-none self-start sm:w-48">
-              <ProfilePicture p={p} own={own} className="arch aspect-[4/5]" />
+              <ProfilePicture p={p} className="arch aspect-[4/5]" />
             </div>
             <div className="min-w-0">
               <h1 className="display text-4xl break-words sm:text-5xl">{title}</h1>
@@ -251,72 +447,26 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
                   {t('account.myAds')}
                 </Link>
               </>
-            ) : (
+            ) : access.staff ? (
               <>
-                <h2 className="display text-2xl">{t('ad.contactTitle')}</h2>
-                {interest ? (
-                  <div className="mt-3 rounded-xl bg-gold-tint p-3 text-[0.9375rem]">
-                    <p className="font-semibold text-gold-deep">{t('interest.sentOn', { date: formatDate(interest.date, lang) })}</p>
-                    <button type="button" onClick={() => withdrawInterest(p.id)} className="link mt-1 text-sm">
-                      {t('interest.withdraw')}
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => needSignIn(() => setModal('interest'))} className="btn btn-primary mt-4 w-full">
-                    <Send className="h-4 w-4" aria-hidden="true" />
-                    {t('interest.send')}
-                  </button>
-                )}
-                {contactShown ? (
-                  <div className="mt-4 border-t border-line pt-4">
-                    <Rows
-                      rows={[
-                        [t('field.contactPerson'), p.contact.person || opt('postedBy', p.postedBy)],
-                        [
-                          t('field.phone'),
-                          p.sample ? (
-                            p.contact.phone
-                          ) : (
-                            <a href={`tel:${p.contact.phone.replace(/\s/g, '')}`} className="link inline-flex items-center gap-1.5">
-                              <Phone className="h-4 w-4" aria-hidden="true" />
-                              {p.contact.phone}
-                            </a>
-                          ),
-                        ],
-                        [
-                          t('field.email'),
-                          p.contact.email ? (
-                            <a href={`mailto:${p.contact.email}`} className="link inline-flex items-center gap-1.5">
-                              <Mail className="h-4 w-4" aria-hidden="true" />
-                              {p.contact.email}
-                            </a>
-                          ) : (
-                            ''
-                          ),
-                        ],
-                        [t('field.bestTime'), p.contact.bestTime ?? ''],
-                      ]}
-                    />
-                    {!p.sample && (p.contact.whatsapp || p.contact.phone) && (
-                      <a
-                        href={`https://wa.me/${whatsappNumber(p.contact.whatsapp || p.contact.phone)}?text=${encodeURIComponent(`${t('ad.no')} ${p.id}`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-outline mt-3 w-full"
-                      >
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                        {t('ad.whatsapp')}
-                      </a>
-                    )}
-                    {p.sample && <p className="mt-3 text-sm text-ink-soft">{t('ad.sampleContact')}</p>}
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => needSignIn(() => setContactShown(true))} className="btn btn-outline mt-2.5 w-full">
-                    <Phone className="h-4 w-4" aria-hidden="true" />
-                    {t('ad.showContact')}
-                  </button>
-                )}
+                <h2 className="display text-2xl">{t('ad.officeView')}</h2>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {t(`source.${p.source ?? 'site'}`)}
+                  {branch ? `, ${branch.name}` : ''}
+                </p>
+                <div className="mt-3 border-t border-line pt-2">
+                  <ContactDetails p={p} />
+                </div>
+                <Link to={`/post/${p.id}`} className="btn btn-primary mt-4 w-full">
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  {t('ad.edit')}
+                </Link>
+                <Link to={`/admin/ads?q=${p.id}`} className="btn btn-outline mt-2.5 w-full">
+                  {t('admin.openInAdmin')}
+                </Link>
               </>
+            ) : (
+              <ContactPanel p={p} access={access} onRequest={() => needSignIn(() => setModal('interest'))} onPay={(purpose) => needSignIn(() => setPay(purpose))} />
             )}
 
             <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
@@ -374,7 +524,7 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
               rows={[
                 [t('field.ethnicity'), opt('ethnicity', p.ethnicity)],
                 [t('field.motherTongue'), opt('motherTongue', p.motherTongue)],
-                [t('field.caste'), p.caste ?? ''],
+                [t('field.caste'), showCaste ? (p.caste ?? '') : ''],
                 [t('field.district'), opt('district', p.district)],
                 [t('field.city'), p.city ?? ''],
                 [t('field.country'), opt('country', p.country)],
@@ -451,6 +601,7 @@ function AdView({ p, own }: { p: Profile; own: boolean }) {
 
       {modal === 'interest' && <InterestModal p={p} onClose={() => setModal(null)} />}
       {modal === 'report' && <ReportModal p={p} onClose={() => setModal(null)} />}
+      {pay && <PaySheet purpose={pay} ad={p} onClose={() => setPay(null)} />}
     </div>
   )
 }

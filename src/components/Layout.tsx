@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Heart, House, Plus, Scale, Search, UserRound, X } from 'lucide-react'
+import { Heart, House, LayoutDashboard, Plus, Scale, Search, UserRound, X } from 'lucide-react'
 import { useT } from '../i18n'
 import { site } from '../site.config'
-import { useCurrentUser, useStore } from '../store/useStore'
+import { toast, useCurrentUser, useStore } from '../store/useStore'
+import { isStaff } from '../lib/policy'
 import { cn } from '../lib/utils'
 import { Flourish, Mandala } from './art'
+import { NoticeBell } from './NoticeBell'
 import { LanguageSwitch, Logo, Toasts } from './ui'
 
 function Header() {
@@ -13,6 +15,8 @@ function Header() {
   const user = useCurrentUser()
   const shortlistCount = useStore((s) => s.shortlist.length)
   const [scrolled, setScrolled] = useState(false)
+  const staff = isStaff(user?.role)
+  const browse = user?.gender ? `/search?g=${user.gender === 'female' ? 'male' : 'female'}` : '/search'
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -33,12 +37,12 @@ function Header() {
         {t('nav.skip')}
       </a>
       <div className="mx-auto flex h-[4.5rem] max-w-[1184px] items-center gap-2 px-4 sm:gap-3 xl:gap-4">
-        <Logo />
+        <Logo markOnlyOnPhone={Boolean(user)} />
         <nav aria-label={t('nav.main')} className="ml-3 hidden items-center gap-5 lg:flex xl:ml-6 xl:gap-7">
-          <NavLink to="/search" className={link}>
+          <NavLink to={browse} className={link}>
             {t('nav.browse')}
           </NavLink>
-          <NavLink to="/packages" className={(state) => cn(link(state), 'hidden xl:inline-block')}>
+          <NavLink to="/packages" className={(state) => cn(link(state), 'hdr-optional hidden xl:inline-block')}>
             {t('nav.packages')}
           </NavLink>
           <NavLink to="/help" className={link}>
@@ -47,17 +51,25 @@ function Header() {
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <LanguageSwitch compact />
-          <Link to="/shortlist" className="btn btn-quiet relative hidden !px-2.5 lg:inline-flex" aria-label={`${t('nav.shortlist')} (${shortlistCount})`}>
+          <NoticeBell />
+          <Link to="/shortlist" className={cn('btn btn-quiet relative hidden !px-2.5', !staff && 'lg:inline-flex')} aria-label={`${t('nav.shortlist')} (${shortlistCount})`}>
             <Heart className="h-5 w-5" aria-hidden="true" />
             {shortlistCount > 0 && <span className="tag bg-wine text-paper tabular-nums">{shortlistCount}</span>}
           </Link>
           <Link to={user ? '/account' : '/sign-in'} className="btn btn-outline btn-sm hidden whitespace-nowrap lg:inline-flex">
             <UserRound className="h-4.5 w-4.5" aria-hidden="true" />
-            <span className="max-w-28 truncate">{user ? user.name : t('nav.signIn')}</span>
+            <span className={cn('max-w-28 truncate', user && 'hdr-optional', staff && 'hidden xl:inline')}>{user ? user.name : t('nav.signIn')}</span>
           </Link>
-          <Link to="/post" className="btn btn-gold btn-sm hidden whitespace-nowrap lg:inline-flex">
-            {t('nav.post')}
-          </Link>
+          {staff ? (
+            <Link to={user?.role === 'super' ? '/super' : '/admin'} className="btn btn-gold btn-sm whitespace-nowrap" data-admin-link>
+              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{user?.role === 'super' ? t('nav.super') : t('nav.admin')}</span>
+            </Link>
+          ) : (
+            <Link to="/post" className="btn btn-gold btn-sm hidden whitespace-nowrap lg:inline-flex">
+              {t('nav.post')}
+            </Link>
+          )}
         </div>
       </div>
       <div className={cn('h-px bg-gradient-to-r from-transparent via-gold to-transparent transition-opacity', scrolled ? 'opacity-70' : 'opacity-0')} />
@@ -69,6 +81,7 @@ function MobileNav() {
   const { t } = useT()
   const user = useCurrentUser()
   const shortlistCount = useStore((s) => s.shortlist.length)
+  const staff = isStaff(user?.role)
   const item = ({ isActive }: { isActive: boolean }) =>
     cn('relative flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-start gap-1 px-0.5 pt-2.5 pb-1.5 text-[0.6875rem] leading-none font-semibold', isActive ? 'text-wine' : 'text-ink-soft')
   return (
@@ -96,10 +109,17 @@ function MobileNav() {
         </span>
         <span className="max-w-full truncate">{t('nav.shortlistShort')}</span>
       </NavLink>
-      <NavLink to={user ? '/account' : '/sign-in'} className={item}>
-        <UserRound className="h-5 w-5" aria-hidden="true" />
-        <span className="max-w-full truncate">{user ? t('nav.accountShort') : t('nav.signIn')}</span>
-      </NavLink>
+      {staff ? (
+        <NavLink to={user?.role === 'super' ? '/super' : '/admin'} className={item}>
+          <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+          <span className="max-w-full truncate">{t('role.admin')}</span>
+        </NavLink>
+      ) : (
+        <NavLink to={user ? '/account' : '/sign-in'} className={item}>
+          <UserRound className="h-5 w-5" aria-hidden="true" />
+          <span className="max-w-full truncate">{user ? t('nav.accountShort') : t('nav.signIn')}</span>
+        </NavLink>
+      )}
     </nav>
   )
 }
@@ -206,6 +226,12 @@ function Footer() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
+  const { t } = useT()
+  useEffect(() => {
+    const warn = () => toast(t('error.storageFull'), 'error')
+    window.addEventListener('storage-full', warn)
+    return () => window.removeEventListener('storage-full', warn)
+  }, [t])
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <Header />

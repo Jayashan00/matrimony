@@ -1,118 +1,95 @@
-# Mangala Page: frontend
+# Mangala Page: matrimony frontend
 
-A marriage-proposals (මංගල දැන්වීම්) website for Sri Lanka in **Sinhala, English and Tamil**.
-Frontend only: React, TypeScript, Vite, Tailwind CSS.
+A Sri Lankan marriage-proposal site for a matchmaker with branches, in Sinhala, English and Tamil.
+React 19, TypeScript, Vite, Tailwind CSS 4. Frontend only: see "What is real" below.
 
-සිංහල උපදෙස්: [README-SINHALA.md](README-SINHALA.md)
+Sinhala setup guide: [README-SINHALA.md](README-SINHALA.md) ·
+what comes next: [docs/ROADMAP.md](docs/ROADMAP.md) ·
+backend contract: [docs/API.md](docs/API.md)
 
 ## Run
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # type-check, then build to dist/
-npm run preview    # serve the built site
+npm run build      # type-check, then build into dist/
+npm run preview    # serve the build
 ```
 
-Needs Node.js 20 or newer.
+Node 20 or newer.
 
 ## Deploy on Vercel
 
-Import the GitHub repository in Vercel. The preset is detected as **Vite**
-(build `npm run build`, output `dist`). `vercel.json` sends every path to `index.html`
+Import the repository, framework preset "Vite". `vercel.json` sends every path to `index.html`
 so page links work after a refresh.
+
+## Try every role
+
+The sign-in page lists six demonstration accounts (password `demo1234`): three members, branch
+staff, the admin (matchmaker) and the super admin (developers). Tap one to sign in as that person.
+
+## How it works
+
+| Who | What they do |
+| --- | --- |
+| Visitor | Sees the list. Is asked to join free before opening an ad (a setting). |
+| Member | Joins with name, gender, birth date and mobile. Sees the other gender. Phone, address and protected photo are locked until a bank slip is approved. Sends a request; after it is accepted, a short chat, then WhatsApp. Posts an ad: declaration, fee, office approval. |
+| Branch staff | Slips, ads and requests of their own branch. Adds ads for walk-in clients. |
+| Admin | Everything in the business: all fees and rules, branches, staff, married couples, Excel in and out, reports. |
+| Super admin | System overview, role table, activity log, admins, backup and restore. |
 
 ## Where things are
 
-| What | File |
+| To change | Open |
 | --- | --- |
-| Brand name, contact details, packages, page size | `src/site.config.ts` |
-| Colours and fonts | `src/index.css` (`@theme` block) |
-| Interface text | `src/i18n/en.ts`, `si.ts`, `ta.ts` |
-| Option lists (districts, religions, professions, lagna, nakshatra) | `src/data/options.ts` |
-| Sample ads | `src/data/seed.ts` |
-| Married couples shown in the wedding card | `src/data/stories.ts` |
-| Home page photo slots, demo note | `src/site.config.ts` (`photos`, `demo`) |
-| Logo, characters, ornaments, icons (all drawn in code) | `src/components/art.tsx` |
-| The pull-out wedding card | `src/components/WeddingCard.tsx` |
-| Motion helpers and keyframes | `src/components/motion.tsx`, lower half of `src/index.css` |
-| All data actions (sign in, ads, shortlist, interests) | `src/store/useStore.ts` |
-| Filtering, sorting, address parameters | `src/lib/filters.ts` |
-| Match score | `src/lib/match.ts` |
-| Pages | `src/pages/` |
-| Shared components | `src/components/` |
+| Brand name, contact details, starting fees and branches | `src/site.config.ts` |
+| Fees, bank accounts, chat limit, switches, home photos | Admin > Settings (no code) |
+| Who may do what | `src/lib/policy.ts` |
+| Every action, with its role check | `src/api/index.ts` |
+| Record shapes | `src/types.ts` |
+| Text in three languages | `src/i18n/en.ts`, `si.ts`, `ta.ts` (the build fails if a key is missing in one) |
+| Starting sample data and demo accounts | `src/data/demo.ts`, `src/data/seed.ts` |
+| Excel reading and writing, column headings it understands | `src/lib/excel.ts` |
+| Member pages | `src/pages/` |
+| Admin pages | `src/pages/admin/` |
+| Super admin page (English only) | `src/pages/super/Super.tsx` |
+| Pay-by-slip screen | `src/components/PaySheet.tsx` |
+| Pull-out wedding card | `src/components/WeddingCard.tsx` |
+| 3D icons | `public/i3d/` (Microsoft Fluent Emoji, MIT; licence in that folder) |
+| Line ornaments and the logo mark | `src/components/art.tsx` |
 
-## Photos
+## Pictures
 
-The two arches on the home page show drawn artwork until a photo is named in
-`src/site.config.ts`:
-
-```ts
-photos: { hero: '/photos/hero.jpg', about: '/photos/about.jpg' },
-```
-
-Put the files in `public/photos/` (tall, about 1000 x 1250 px), or give a full
-`https://` link. Free stock such as [Pexels](https://www.pexels.com/license/) is fine
-for these two decorative slots.
-
-Do not put stock photos of people on ads or in the married-couples list. The people
-pictured are not members, and stock licences do not allow implying that they endorse
-a service. An ad without a photo shows an illustrated character instead.
-
-## Married couples
-
-`src/data/stories.ts` feeds the pull-out card and the small card beside the hero.
-The four entries shipped are samples (`sample: true`) and are labelled as samples on
-the page. Replace them with couples who have agreed to be shown, set `sample: false`,
-and optionally give `photo`. With the list empty the section is not shown.
-
-## Motion
-
-Petals, the gold shimmer, the floating arch, items that appear on scroll, the counting
-numbers, the drifting row of ads and the pull-out card are all CSS or small hooks in
-`src/components/motion.tsx`. Everything stops for visitors whose device asks for
-reduced motion.
-
-## Adding a language string
-
-Add the key to `en.ts` first, then to `si.ts` and `ta.ts`. The build fails if a
-language is missing a key, so nothing is left untranslated by accident.
-Use it with `const { t } = useT()` and `t('your.key')`.
+- **Icons** are image files in `public/i3d`. Replace a file with another of the same name to change one.
+- **Profile pictures**: a member's own photo when they may be seen; a blurred generic stand-in
+  when locked (the real file is not put on the page); the first letter of the name when there is none.
+  Sample ads use a 3D face as their "photo".
+- **Home page arches** and **married couples** take photos uploaded in the admin panel.
+  Use only photos you have the right to use, and couples who have agreed.
 
 ## What is real and what is a stand-in
 
-There is no server yet, so:
+- There is no server. Members, ads, payments, requests and chats are kept in the browser
+  (`localStorage`, key `mangala-site-v3`). Another device sees none of it.
+- The role checks run in the browser. They model the rules; they do not protect anything.
+- The 72 ads, four couples, fees, bank account and branch names are samples.
+- The demonstration accounts and their password are in the source.
+- "Sent on WhatsApp" is the member's say-so; the site cannot see WhatsApp.
+- Google Drive sync is designed in `docs/ROADMAP.md`, not running.
 
-- The 72 ads are generated samples, not real people. Their phone numbers are masked.
-- Accounts, posted ads, shortlist, saved searches and interests are stored in the
-  visitor's own browser (`localStorage`). Nothing is shared between visitors.
-- "Send interest" and "Report this ad" are recorded locally and are not delivered to anyone.
-- The Contact form opens the visitor's email app.
-- The four married couples are samples and are labelled so. The home page figures (ads, districts, countries) are counted from the ads actually present.
-- The footer says the site is a demonstration version (`demo: true` in `src/site.config.ts`).
+Do not load real clients' details into this build on a public address.
 
-## Connecting a backend
+## Checks
 
-Pages never touch storage directly. They call the actions in `src/store/useStore.ts`.
-Replace the body of each action with an API call:
-
-| Action | Purpose |
-| --- | --- |
-| `register`, `login`, `logout`, `renameUser` | accounts |
-| `saveAd`, `setAdStatus`, `deleteAd` | the visitor's own ads |
-| `sendInterest`, `withdrawInterest` | interests |
-| `reportAd` | reports |
-| `usePublicProfiles`, `useProfile` | reading ads (replace `getSampleProfiles()`) |
-
-Remove `loginDemo` and the demo button in `src/pages/SignIn.tsx` at the same time,
-and the `footer.sampleNote` and `auth.demoNote` lines in the three language files.
+`npm run build` type-checks first. The build was also run through an automated journey
+(visitor, member, admin, staff, super admin; 109 steps) and a layout scan at four widths in
+three languages. Those scripts are not part of this repository.
 
 ## Before going live
 
-- Set the real brand name, contact details and prices in `src/site.config.ts`.
-- Have a native speaker read the Sinhala and Tamil text (`src/i18n/si.ts`, `ta.ts`).
-- Replace the sample couples in `src/data/stories.ts` with real ones, or empty the list.
-- Replace the Terms and Privacy text (keys starting `terms.` and `privacy.`) with
-  wording reviewed for the business, then set `legalIsTemplate: false`.
-- Review the Help page answers (`help.a1` to `help.a8`) against how the business
-  actually verifies ads and handles reports.
+- Build the backend to `docs/API.md` and remove `src/data/demo.ts`.
+- Set the real name, contact details, fees, bank account and branches.
+- Have a native speaker read the Sinhala and Tamil text.
+- Have a lawyer review the terms, privacy text and declaration. Sri Lanka's Personal Data
+  Protection Act's core provisions take effect on 1 January 2027.
+- Set `demo`, `placeholderPrices` and `legalIsTemplate` to `false` in `src/site.config.ts`.

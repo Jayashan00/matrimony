@@ -1,43 +1,59 @@
 import { Link } from 'react-router-dom'
-import { Check } from 'lucide-react'
 import { useT } from '../i18n'
+import { useCurrentUser, useSettings } from '../store/useStore'
 import { site } from '../site.config'
 import { cn, formatRupees } from '../lib/utils'
+import { I3d, type I3dName } from '../components/I3d'
 import { PageHead } from '../components/ui'
 
+/** What things cost. Every amount comes from Admin > Settings, so the matchmaker can change it at any time. */
 export default function Packages() {
-  const { t, lang } = useT()
+  const { t } = useT()
+  const settings = useSettings()
+  const user = useCurrentUser()
+  const { fees } = settings
+  const rows: { icon: I3dName; title: string; text: string; amount: number; highlight?: boolean }[] = [
+    { icon: 'id-card', title: t('fees.join'), text: t('fees.joinText'), amount: 0 },
+    { icon: 'memo', title: t('fees.post'), text: t('fees.postText', { n: settings.adDays }), amount: fees.post, highlight: true },
+    { icon: 'call', title: t('fees.contact'), text: t('fees.contactText'), amount: fees.contact },
+    { icon: 'picture', title: t('fees.photo'), text: t('fees.photoText'), amount: fees.photo },
+  ]
+  if (fees.success > 0) rows.push({ icon: 'ring', title: t('fees.success'), text: t('fees.successText'), amount: fees.success })
+
   return (
-    <>
-      <PageHead title={t('packages.title')} lead={t('packages.lead')} />
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="grid gap-4 md:grid-cols-3">
-          {site.plans.map((plan) => (
-            <section key={plan.id} className={cn('card flex flex-col p-6', plan.highlight && 'border-2 border-line')}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="display text-3xl">{plan.name[lang]}</h2>
-                {plan.highlight && <span className="tag bg-gold text-ink">{t('packages.recommended')}</span>}
-              </div>
-              <p className="mt-4">
-                <span className="display text-4xl tabular-nums">{plan.price === 0 ? t('packages.free') : formatRupees(plan.price)}</span>
-              </p>
-              <p className="text-ink-soft">{t('packages.days', { n: plan.days })}</p>
-              <ul className="mt-5 flex-1 space-y-2.5 border-t border-line pt-5">
-                {plan.features[lang].map((feature) => (
-                  <li key={feature} className="flex gap-2.5 text-[0.9375rem]">
-                    <Check className="mt-1 h-4 w-4 flex-none text-wine" aria-hidden="true" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/post" className={cn('btn mt-6', plan.highlight ? 'btn-primary' : 'btn-outline')}>
-                {t('packages.choose', { name: plan.name[lang] })}
-              </Link>
-            </section>
-          ))}
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <PageHead title={t('fees.title')} lead={t('fees.lead')} />
+      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {rows.map((row) => (
+          <li key={row.title} className={cn('card flex flex-col p-6', row.highlight && 'card-featured')}>
+            <I3d name={row.icon} className="h-16 w-16" />
+            <h2 className="display mt-3 text-2xl">{row.title}</h2>
+            <p className="display foil mt-1 text-4xl tabular-nums">{row.amount === 0 ? t('fees.free') : formatRupees(row.amount)}</p>
+            <p className="mt-2 text-[0.9688rem] text-ink-soft">{row.text}</p>
+          </li>
+        ))}
+      </ul>
+
+      <section className="card mt-6 grid items-center gap-6 p-6 sm:grid-cols-[auto_1fr] sm:p-8">
+        <I3d name="bank" className="mx-auto h-24 w-24" />
+        <div>
+          <h2 className="display text-3xl">{t('fees.howTitle')}</h2>
+          <ol className="mt-3 grid list-decimal gap-1.5 pl-5">
+            <li>{t('fees.how1')}</li>
+            <li>{t('fees.how2')}</li>
+            <li>{t('fees.how3')}</li>
+          </ol>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link to={user ? '/post' : '/sign-in?mode=register'} className="btn btn-primary px-8">
+              {user ? t('nav.post') : t('join.cta')}
+            </Link>
+            <Link to="/help" className="btn btn-outline">
+              {t('nav.help')}
+            </Link>
+          </div>
         </div>
-        {site.placeholderPrices && <p className="mt-5 text-sm text-ink-soft">{t('packages.note')}</p>}
-      </div>
-    </>
+      </section>
+      {site.placeholderPrices && <p className="mt-4 text-sm text-ink-soft">{t('packages.note')}</p>}
+    </div>
   )
 }

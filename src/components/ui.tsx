@@ -1,19 +1,21 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Lock, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, Lock, UserRound, X } from 'lucide-react'
 import type { Profile } from '../types'
 import { LANGS, useT } from '../i18n'
 import { useStore, useToasts } from '../store/useStore'
-import { cn } from '../lib/utils'
-import { Divider, LogoMark, Portrait, hashOf, lookFor } from './art'
+import { useAccess } from '../api'
+import { cn, hashOf } from '../lib/utils'
+import { Divider, LogoMark } from './art'
+import { i3dUrl } from './I3d'
 
 /** Emblem and name. `light` is for dark backgrounds such as the footer. */
-export function Logo({ className, light = false }: { className?: string; light?: boolean }) {
+export function Logo({ className, light = false, markOnlyOnPhone = false }: { className?: string; light?: boolean; markOnlyOnPhone?: boolean }) {
   const { brand } = useT()
   return (
     <Link to="/" className={cn('group inline-flex items-center gap-2.5', className)}>
       <LogoMark className="h-9 w-9 flex-none transition-transform duration-500 group-hover:rotate-[8deg] sm:h-11 sm:w-11" />
-      <span className={cn('display text-[1.25rem] !leading-none whitespace-nowrap sm:text-[1.7rem]', light ? 'text-gold-light' : 'foil')}>{brand}</span>
+      <span className={cn('display text-[1.25rem] !leading-none whitespace-nowrap sm:text-[1.7rem]', light ? 'text-gold-light' : 'foil', markOnlyOnPhone && 'max-sm:sr-only')}>{brand}</span>
     </Link>
   )
 }
@@ -48,22 +50,57 @@ export function LanguageSwitch({ className, compact = false }: { className?: str
   )
 }
 
+const BACKDROPS = ['from-[#f6ead0] to-[#ecd9a3]', 'from-[#efe3ea] to-[#e3cbd3]', 'from-[#e6eee6] to-[#cfe0d4]', 'from-[#f3e6dc] to-[#ecc9b4]', 'from-[#e7e9f3] to-[#cfd5ea]']
+
 /**
  * The picture for an ad, filling whatever box it is put in.
- * A member's own photo is shown only when they made it public (or to its owner);
- * otherwise an illustrated portrait is drawn, always the same one for the same ad.
+ *
+ * open    the member's photo (or, for sample ads, a stand-in face)
+ * locked  a blurred stand-in. It is NEVER the real photo with a blur on top: the real file is
+ *         not put on the page at all until the viewer has been approved.
+ * none    the first letter of the name on a plain plate
  */
-export function ProfilePicture({ p, own = false, className }: { p: Profile; own?: boolean; className?: string }) {
+export function ProfilePicture({ p, className, label = true }: { p: Profile; className?: string; label?: boolean }) {
   const { t } = useT()
-  const showPhoto = p.photo && (p.photoPrivacy === 'public' || own)
-  const locked = p.photo && !showPhoto
+  const access = useAccess(p)
+  const tone = BACKDROPS[hashOf(p.id) % BACKDROPS.length]
+  const generic = p.gender === 'female' ? 'woman' : 'man'
+  if (access.photo === 'none') {
+    const letter = p.hideName && !access.own && !access.staff ? '' : p.name.trim().charAt(0).toUpperCase()
+    return (
+      <div className={cn('relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-paper to-champagne', className)}>
+        <span className="flex aspect-square w-[46%] max-w-28 items-center justify-center rounded-full border border-gold-light bg-paper/80">
+          {letter ? <span className="display foil text-[clamp(1.4rem,6cqw,2.6rem)] !leading-none">{letter}</span> : <UserRound className="h-1/2 w-1/2 text-gold" strokeWidth={1.25} aria-hidden="true" />}
+        </span>
+        {label && <span className="absolute inset-x-2 bottom-2 truncate text-center text-xs font-medium text-ink-soft">{t('photo.none')}</span>}
+      </div>
+    )
+  }
+  if (access.photo === 'open') {
+    return (
+      <div className={cn('relative overflow-hidden bg-gradient-to-b', tone, className)}>
+        {p.photo ? (
+          <img src={p.photo} alt="" className="zoom h-full w-full object-cover" />
+        ) : (
+          <img src={i3dUrl(p.avatar ?? generic)} alt="" loading="lazy" className="zoom absolute inset-x-0 bottom-[2%] mx-auto h-[90%] w-[82%] object-contain object-bottom drop-shadow-[0_10px_14px_rgba(70,44,6,0.18)]" />
+        )}
+        {label && (access.own || access.staff) && p.photoPrivacy !== 'public' && (
+          <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-paper/90 px-2 py-1 text-xs font-semibold text-ink">
+            <Lock className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
+            <span className="truncate">{t('photo.privateToOthers')}</span>
+          </span>
+        )}
+      </div>
+    )
+  }
   return (
-    <div className={cn('relative overflow-hidden', className)}>
-      {showPhoto ? <img src={p.photo} alt="" className="zoom h-full w-full object-cover" /> : <Portrait look={lookFor(p)} seed={hashOf(p.id) >>> 16} className="zoom h-full w-full" />}
-      {locked && (
-        <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-paper/90 px-2 py-1 text-xs font-semibold text-ink">
-          <Lock className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
-          <span className="truncate">{t('ad.photoOnRequest')}</span>
+    <div className={cn('relative overflow-hidden bg-gradient-to-b', tone, className)} data-photo-locked>
+      <img src={i3dUrl(generic)} alt="" loading="lazy" className="absolute inset-x-0 bottom-0 mx-auto h-[94%] w-[88%] scale-110 object-contain object-bottom opacity-90 blur-[14px] saturate-[.85]" />
+      <span className="absolute inset-0 bg-gradient-to-t from-ink/25 to-transparent" aria-hidden="true" />
+      {label && (
+        <span className="absolute inset-x-2 bottom-2 flex items-center justify-center gap-1.5 rounded-full bg-paper/92 px-2.5 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-soft)]">
+          {access.photo === 'pending' ? <Hourglass className="h-3.5 w-3.5 flex-none text-gold-deep" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 flex-none text-wine" aria-hidden="true" />}
+          <span className="truncate">{access.photo === 'pending' ? t('lock.waiting') : t('photo.locked')}</span>
         </span>
       )}
     </div>
@@ -76,11 +113,10 @@ const AVATAR_SIZES = {
 }
 
 /** A small framed picture, for lists and tables */
-export function Avatar({ p, size = 'md', own = false, className }: { p: Profile; size?: keyof typeof AVATAR_SIZES; own?: boolean; className?: string }) {
+export function Avatar({ p, size = 'md', className }: { p: Profile; size?: keyof typeof AVATAR_SIZES; className?: string }) {
   return (
-    <span className={cn('block flex-none overflow-hidden border border-gold-light', AVATAR_SIZES[size], className)}>
-      <Portrait look={lookFor(p)} seed={hashOf(p.id) >>> 16} className={cn('h-full w-full', p.photo && (p.photoPrivacy === 'public' || own) && 'hidden')} />
-      {p.photo && (p.photoPrivacy === 'public' || own) && <img src={p.photo} alt="" className="h-full w-full object-cover" />}
+    <span className={cn('block flex-none overflow-hidden border border-gold-light [container-type:inline-size]', AVATAR_SIZES[size], className)}>
+      <ProfilePicture p={p} label={false} className="h-full w-full" />
     </span>
   )
 }

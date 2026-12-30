@@ -105,3 +105,27 @@ export function range(from: number, to: number): number[] {
   for (let i = from; i <= to; i++) out.push(i)
   return out
 }
+
+/** A steady number from a piece of text, so the same ad always gets the same stand-in picture */
+export function hashOf(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+/** Digits only, without the leading 0 or 94, so 0771234567 and +94 77 123 4567 compare equal */
+export function phoneKey(v: string): string {
+  const d = v.replace(/\D/g, '')
+  return d.startsWith('94') && d.length > 9 ? d.slice(2) : d.replace(/^0+/, '')
+}
+
+/** A short code a member can write on a bank slip, e.g. P-7KQ4 */
+export function shortCode(prefix: string): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let out = ''
+  for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)]
+  return `${prefix}-${out}`
+}

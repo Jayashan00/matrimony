@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Eye, LogOut, Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { Eye, LogOut, MessageCircle, Pause, Pencil, Play, Trash2, Wallet } from 'lucide-react'
 import type { Education, Gender, Profile, ViewerPrefs } from '../types'
 import { useT, type TKey } from '../i18n'
 import { HEIGHT_MAX, HEIGHT_MIN, keysOf } from '../data/options'
-import { toast, useCurrentUser, useProfilesByIds, usePublicProfiles, useStore } from '../store/useStore'
+import { api } from '../api'
+import { toast, useCurrentUser, useProfilesByIds, useSettings, useStore } from '../store/useStore'
 import { adLocation, adTitle } from '../lib/adText'
-import { cn, formatDate, heightLabel, range } from '../lib/utils'
+import { cn, formatDate, formatRupees, heightLabel, range } from '../lib/utils'
 import { AdCard } from '../components/AdCard'
 import { CheckGroup, OptSelect } from '../components/form'
 import { Avatar, EmptyState, Field, LanguageSwitch, Modal, Segmented } from '../components/ui'
+import { PaySheet } from '../components/PaySheet'
+import { StateChip, StatusChip } from '../components/status'
 
-const TABS = ['ads', 'interests', 'searches', 'recent', 'prefs', 'settings'] as const
+const TABS = ['ads', 'payments', 'searches', 'recent', 'prefs', 'settings'] as const
 type Tab = (typeof TABS)[number]
 
 function MyAds() {
@@ -19,9 +22,9 @@ function MyAds() {
   const user = useCurrentUser()
   const ads = useStore((s) => s.ads)
   const draft = useStore((s) => s.draft)
-  const setAdStatus = useStore((s) => s.setAdStatus)
-  const deleteAd = useStore((s) => s.deleteAd)
+  const settings = useSettings()
   const [removing, setRemoving] = useState<Profile | null>(null)
+  const [paying, setPaying] = useState<Profile | null>(null)
   const mine = ads.filter((a) => a.ownerId === user?.id)
 
   return (
@@ -44,7 +47,7 @@ function MyAds() {
         <ul className="space-y-3">
           {mine.map((ad) => (
             <li key={ad.id} className="card flex flex-wrap items-center gap-4 p-4">
-              <Avatar p={ad} size="sm" own />
+              <Avatar p={ad} size="sm" />
               <div className="min-w-0 flex-1 basis-48">
                 <p className="display text-xl">{adTitle({ ...ad, hideName: false }, opt)}</p>
                 <p className="text-sm text-ink-soft">
@@ -58,7 +61,7 @@ function MyAds() {
                   </span>
                   {t('ad.postedOn', { date: formatDate(ad.createdAt, lang) })}
                 </p>
-                <p className={cn('tag mt-1.5', ad.status === 'active' ? 'bg-gold-tint text-wine' : 'bg-gold-tint text-ink')}>{ad.status === 'active' ? t('account.active') : t('account.paused')}</p>
+                <StatusChip status={ad.status} className="mt-1.5" />
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link to={`/ad/${ad.id}`} className="btn btn-outline btn-sm">
@@ -69,23 +72,48 @@ function MyAds() {
                   <Pencil className="h-4 w-4" aria-hidden="true" />
                   {t('common.edit')}
                 </Link>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => {
-                    const status = ad.status === 'active' ? 'paused' : 'active'
-                    setAdStatus(ad.id, status)
-                    toast(status === 'paused' ? t('account.pausedToast', { id: ad.id }) : t('account.resumedToast', { id: ad.id }))
-                  }}
-                >
-                  {ad.status === 'active' ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-                  {ad.status === 'active' ? t('account.pause') : t('account.resume')}
-                </button>
+                {(ad.status === 'active' || ad.status === 'paused') && (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      const status = ad.status === 'active' ? 'paused' : 'active'
+                      api.ads.setStatus(ad.id, status)
+                      toast(status === 'paused' ? t('account.pausedToast', { id: ad.id }) : t('account.resumedToast', { id: ad.id }))
+                    }}
+                  >
+                    {ad.status === 'active' ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+                    {ad.status === 'active' ? t('account.pause') : t('account.resume')}
+                  </button>
+                )}
                 <button type="button" className="btn btn-danger btn-sm" onClick={() => setRemoving(ad)}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   {t('common.delete')}
                 </button>
               </div>
+              {ad.status !== 'active' && ad.status !== 'paused' && ad.status !== 'married' && (
+                <div className="w-full rounded-xl bg-gold-tint p-3.5" data-next-step={ad.status}>
+                  <p className="font-semibold">{t(`next.${ad.status}.title`)}</p>
+                  <p className="mt-0.5 text-[0.9375rem]">{ad.status === 'pending_payment' ? t('next.pending_payment.text', { amount: formatRupees(settings.fees.post) }) : t(`next.${ad.status}.text`)}</p>
+                  {ad.adminNote && (ad.status === 'more_info' || ad.status === 'rejected') && (
+                    <p className="mt-2 border-l-2 border-wine pl-3 text-[0.9375rem]">
+                      <span className="font-semibold">{t('next.officeSays')}</span> {ad.adminNote}
+                    </p>
+                  )}
+                  {ad.status === 'pending_payment' && (
+                    <button type="button" onClick={() => setPaying(ad)} className="btn btn-gold btn-sm mt-3">
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                      {t('next.payNow')}
+                    </button>
+                  )}
+                  {ad.status === 'more_info' && (
+                    <Link to={`/post/${ad.id}`} className="btn btn-primary btn-sm mt-3">
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                      {t('next.addDetails')}
+                    </Link>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -101,7 +129,7 @@ function MyAds() {
               type="button"
               className="btn bg-kumkum text-paper hover:opacity-90"
               onClick={() => {
-                deleteAd(removing.id)
+                api.ads.remove(removing.id)
                 toast(t('account.deleted', { id: removing.id }))
                 setRemoving(null)
               }}
@@ -111,54 +139,41 @@ function MyAds() {
           </div>
         </Modal>
       )}
+      {paying && <PaySheet purpose="post" ad={paying} onClose={() => setPaying(null)} />}
     </>
   )
 }
 
-function Interests() {
-  const { t, opt, lang } = useT()
-  const interests = useStore((s) => s.interests)
-  const withdraw = useStore((s) => s.withdrawInterest)
-  const all = usePublicProfiles()
-  if (!interests.length)
-    return (
-      <EmptyState title={t('account.noInterests.title')} text={t('account.noInterests.text')}>
-        <Link to="/search" className="btn btn-primary">
-          {t('nav.search')}
-        </Link>
-      </EmptyState>
-    )
+function Payments() {
+  const { t, lang } = useT()
+  const user = useCurrentUser()
+  const payments = useStore((s) => s.payments)
+  const mine = payments.filter((p) => p.userId === user?.id)
+  if (!mine.length) return <EmptyState title={t('account.noPayments.title')} text={t('account.noPayments.text')} />
   return (
     <ul className="space-y-3">
-      {interests.map((it) => {
-        const p = all.find((x) => x.id === it.profileId)
-        return (
-          <li key={it.profileId} className="card flex flex-wrap items-start gap-4 p-4">
-            {p && <Avatar p={p} size="sm" />}
-            <div className="min-w-0 flex-1 basis-56">
-              <p className="display text-xl">{p ? <Link to={`/ad/${p.id}`} className="hover:underline">{adTitle(p, opt)}</Link> : it.profileId}</p>
-              <p className="text-sm text-ink-soft">
-                {t('ad.no')} {it.profileId}
-                <span className="mx-2 text-line" aria-hidden="true">
-                  |
-                </span>
-                {t('interest.sentOn', { date: formatDate(it.date, lang) })}
-              </p>
-              {it.message && <p className="mt-2 border-l-2 border-gold pl-3 text-[0.9375rem]">{it.message}</p>}
-            </div>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => {
-                withdraw(it.profileId)
-                toast(t('interest.withdrawn'))
-              }}
-            >
-              {t('interest.withdraw')}
-            </button>
-          </li>
-        )
-      })}
+      {mine.map((p) => (
+        <li key={p.id} className="card flex flex-wrap items-center gap-x-5 gap-y-2 p-4">
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="font-semibold">
+              {t(`pay.what.${p.purpose}`)}:{' '}
+              <Link to={`/ad/${p.adId}`} className="link tabular-nums">
+                {p.adId}
+              </Link>
+            </p>
+            <p className="text-sm text-ink-soft">
+              {formatDate(p.createdAt, lang)}
+              <span className="mx-2 text-line" aria-hidden="true">
+                |
+              </span>
+              {t(`pay.method.${p.method}`)}
+            </p>
+            {p.note && <p className="mt-1 border-l-2 border-wine pl-3 text-[0.9375rem]">{p.note}</p>}
+          </div>
+          <p className="display text-2xl tabular-nums">{formatRupees(p.amount)}</p>
+          <StateChip state={p.status} />
+        </li>
+      ))}
     </ul>
   )
 }
@@ -337,7 +352,7 @@ function Preferences() {
 function Settings() {
   const { t } = useT()
   const user = useCurrentUser()
-  const rename = useStore((s) => s.renameUser)
+  const rename = api.auth.rename
   const clearDeviceData = useStore((s) => s.clearDeviceData)
   const [name, setName] = useState(user?.name ?? '')
   const [confirm, setConfirm] = useState(false)
@@ -402,14 +417,18 @@ function Settings() {
 export default function Account() {
   const { t } = useT()
   const user = useCurrentUser()
-  const logout = useStore((s) => s.logout)
+  const logout = api.auth.logout
   const navigate = useNavigate()
   const [sp, setSp] = useSearchParams()
   const tab: Tab = TABS.includes(sp.get('tab') as Tab) ? (sp.get('tab') as Tab) : 'ads'
   const adCount = useStore((s) => s.ads.filter((a) => a.ownerId === user?.id).length)
-  const interestCount = useStore((s) => s.interests.length)
+  const paymentCount = useStore((s) => s.payments.filter((p) => p.userId === user?.id && p.status === 'pending').length)
+  const requestCount = useStore((s) => {
+    const myAds = new Set(s.ads.filter((a) => a.ownerId === user?.id).map((a) => a.id))
+    return s.requests.filter((r) => r.status === 'pending' && myAds.has(r.toAdId)).length
+  })
   const searchCount = useStore((s) => s.savedSearches.length)
-  const counts: Partial<Record<Tab, number>> = { ads: adCount, interests: interestCount, searches: searchCount }
+  const counts: Partial<Record<Tab, number>> = { ads: adCount, payments: paymentCount, searches: searchCount }
 
   return (
     <>
@@ -418,6 +437,11 @@ export default function Account() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h1 className="display foil text-4xl sm:text-5xl">{t('account.hello', { name: user?.name ?? '' })}</h1>
             <div className="flex flex-wrap gap-2">
+              <Link to="/messages" className="btn btn-primary" data-requests={requestCount}>
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                {t('nav.messages')}
+                {requestCount > 0 && <span className="rounded-full bg-paper px-2 text-sm font-bold text-wine tabular-nums">{requestCount}</span>}
+              </Link>
               <Link to="/post" className="btn btn-gold">
                 {t('nav.post')}
               </Link>
@@ -460,7 +484,7 @@ export default function Account() {
       </header>
       <div className="mx-auto max-w-6xl px-4 py-8" role="tabpanel">
         {tab === 'ads' && <MyAds />}
-        {tab === 'interests' && <Interests />}
+        {tab === 'payments' && <Payments />}
         {tab === 'searches' && <SavedSearches />}
         {tab === 'recent' && <Recent />}
         {tab === 'prefs' && <Preferences />}
